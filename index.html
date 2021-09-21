@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Radio Telescope Benchmark v2.0.0 - Sensibilidad Radiométrica y Metrología</title>
+
+  <!-- Favicon SVG -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%23080d1a' stroke='%2338bdf8' stroke-width='4'/><path d='M30 65 A 25 25 0 0 1 70 65 L 50 40 Z' fill='none' stroke='%2338bdf8' stroke-width='4'/><line x1='50' y1='40' x2='50' y2='25' stroke='%23f59e0b' stroke-width='4'/><circle cx='50' cy='25' r='4' fill='%2310b981'/></svg>">
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <!-- KaTeX Math Rendering -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"></script>
+
+  <!-- App Stylesheet -->
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- App Header -->
+  <header class="app-header">
+    <div class="brand-wrapper">
+      <div class="brand-logo">
+        <i class="fas fa-broadcast-tower"></i>
+      </div>
+      <div>
+        <div class="brand-title">Radio Telescope Benchmark</div>
+        <div class="brand-subtitle">Suite de Metrología, Ecuación Radiométrica, SEFD y Caracterización de Observatorios</div>
+      </div>
+    </div>
+    <div class="header-badges">
+      <span class="badge"><i class="fas fa-calculator"></i> \(\Delta T = T_{\mathrm{sys}}/\sqrt{\Delta\nu\tau N_p}\)</span>
+      <span class="badge"><i class="fas fa-signal"></i> \(\mathrm{SEFD} = T_{\mathrm{sys}}/G\)</span>
+      <span class="badge"><i class="fas fa-code-branch"></i> v2.0.0</span>
+      <a href="https://github.com/lorenhey/radio-telescope-benchmark" target="_blank" class="btn btn-primary" style="flex: none; padding: 0.35rem 0.8rem; font-size: 0.8rem;">
+        <i class="fab fa-github"></i> Repositorio
+      </a>
+    </div>
+  </header>
+
+  <!-- Navigation Tabs -->
+  <nav class="tabs-nav">
+    <button class="tab-btn active" data-tab="sensitivity">
+      <i class="fas fa-chart-line"></i> Sensibilidad Radiométrica
+    </button>
+    <button class="tab-btn" data-tab="spectra">
+      <i class="fas fa-wave-square"></i> SEFD y Ley de Ruze vs Frecuencia
+    </button>
+    <button class="tab-btn" data-tab="benchmarks">
+      <i class="fas fa-award"></i> Comparación de Observatorios
+    </button>
+    <button class="tab-btn" data-tab="sonifier">
+      <i class="fas fa-headphones"></i> Simulador Sonoro Radiométrico
+    </button>
+    <button class="tab-btn" data-tab="terminal">
+      <i class="fas fa-terminal"></i> Terminal CLI y Teoría
+    </button>
+  </nav>
+
+  <!-- Main Content Area -->
+  <main class="app-main">
+
+    <!-- Active Telescope Metadata Banner -->
+    <section class="meta-card">
+      <div class="meta-info">
+        <h3 id="metaTitle">VLA (Very Large Array) - L Band</h3>
+        <p id="metaDesc">El interferómetro de referencia en radioastronomía centimétrica. 27 antenas de 25 metros en configuración en 'Y'.</p>
+      </div>
+      <div class="meta-stats">
+        <div class="stat-item">
+          <span class="stat-title">UBICACIÓN GEOGRÁFICA</span>
+          <span class="stat-value" id="metaLocation">Plains of San Agustin, New Mexico, USA (alt. 2124m)</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-title">ARQUITECTURA</span>
+          <span class="stat-value" id="metaType">Arreglo (27 antenas)</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-title">LÍNEAS DE BASE</span>
+          <span class="stat-value">351 baselines</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 1: Sensitivity Calculator -->
+    <section class="tab-pane active" id="tab-sensitivity">
+      <div class="workbench-grid">
+        
+        <!-- Sidebar Controls -->
+        <aside class="sidebar-controls">
+          
+          <!-- Preset Selector -->
+          <div class="panel-card">
+            <h4 class="panel-title"><i class="fas fa-database"></i> Observatorio de Referencia</h4>
+            <div class="control-group">
+              <label class="control-label">Telescopio del Catálogo</label>
+              <select id="telescopeSelect" class="form-select"></select>
+            </div>
+          </div>
+
+          <!-- Antenna Geometry & Optics -->
+          <div class="panel-card">
+            <h4 class="panel-title"><i class="fas fa-satellite-dish"></i> Geometría y Antena</h4>
+            <div class="control-group">
+              <label class="control-label">Diámetro del Plato \(D\) [m]</label>
+              <input type="number" id="inputDiameter" class="form-input" value="25.0" step="1.0" min="1">
+            </div>
+            <div class="control-group">
+              <label class="control-label">Número de Antenas \(N_{\mathrm{ant}}\)</label>
+              <input type="number" id="inputAntennas" class="form-input" value="27" step="1" min="1">
+            </div>
+            <div class="control-group">
+              <label class="control-label">Eficiencia de Apertura Base \(\eta_{\mathrm{ap}}\)</label>
+              <input type="number" id="inputApertureEff" class="form-input" value="0.62" step="0.01" min="0.1" max="1.0">
+            </div>
+            <div class="control-group">
+              <label class="control-label">Rugosidad Superficial RMS \(\epsilon\) [mm]</label>
+              <input type="number" id="inputSurfaceRms" class="form-input" value="0.45" step="0.05" min="0.001">
+            </div>
+          </div>
+
+          <!-- Frequency & Bandwidth -->
+          <div class="panel-card">
+            <h4 class="panel-title"><i class="fas fa-sliders-h"></i> Frecuencia y Receptor</h4>
+            <div class="control-group">
+              <label class="control-label">Frecuencia Central \(\nu\) [GHz]</label>
+              <input type="number" id="inputFreqGhz" class="form-input" value="1.420" step="0.1">
+            </div>
+            <div class="control-group">
+              <label class="control-label">Ancho de Banda \(\Delta\nu\) [MHz]</label>
+              <input type="number" id="inputBwMhz" class="form-input" value="1000.0" step="10.0">
+            </div>
+            <div class="control-group">
+              <label class="control-label">Temperatura Receptor \(T_{\mathrm{rec}}\) [K]</label>
+              <input type="number" id="inputTRec" class="form-input" value="22.0" step="1.0">
+            </div>
+            <div class="control-group">
+              <label class="control-label">Spillover / Lóbulo Trasero \(T_{\mathrm{spill}}\) [K]</label>
+              <input type="number" id="inputTSpill" class="form-input" value="4.0" step="0.5">
+            </div>
+            <div class="control-group">
+              <label class="control-label">Polarizaciones \(N_p\)</label>
+              <div style="display: flex; gap: 1rem; font-size: 0.85rem; color: var(--text-main); margin-top: 0.25rem;">
+                <label style="cursor: pointer;"><input type="radio" name="nPolRadio" value="2" checked style="accent-color: var(--accent-cyan);"> Dual (2)</label>
+                <label style="cursor: pointer;"><input type="radio" name="nPolRadio" value="1" style="accent-color: var(--accent-cyan);"> Simple (1)</label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Atmosphere & Target -->
+          <div class="panel-card">
+            <h4 class="panel-title"><i class="fas fa-cloud-sun"></i> Atmósfera y Objetivo</h4>
+            <div class="control-group">
+              <label class="control-label">Elevación [grados]</label>
+              <input type="number" id="inputElevation" class="form-input" value="45.0" step="5.0" min="5" max="90">
+            </div>
+            <div class="control-group">
+              <label class="control-label">Vapor de Agua Precipitable PWV [mm]</label>
+              <input type="number" id="inputPwv" class="form-input" value="4.0" step="0.5" min="0.1">
+            </div>
+            <div class="control-group">
+              <label class="control-label">Tiempo Integración \(\tau\) [seg]</label>
+              <input type="number" id="inputIntegration" class="form-input" value="3600.0" step="60.0">
+            </div>
+            <div class="control-group">
+              <label class="control-label">Flujo Fuente Objetivo [\(\mu\mathrm{Jy}\)]</label>
+              <input type="number" id="inputTargetFlux" class="form-input" value="50.0" step="5.0">
+            </div>
+            <div class="control-group">
+              <label class="control-label">SNR Deseada \([\sigma]\)</label>
+              <input type="number" id="inputTargetSNR" class="form-input" value="5.0" step="0.5">
+            </div>
+          </div>
+
+          <!-- Export -->
+          <div class="panel-card">
+            <h4 class="panel-title"><i class="fas fa-download"></i> Exportar Datos</h4>
+            <div class="btn-group">
+              <button class="btn" id="exportCsvBtn"><i class="fas fa-file-csv"></i> CSV</button>
+              <button class="btn" id="exportJsonBtn"><i class="fas fa-file-code"></i> JSON</button>
+            </div>
+          </div>
+
+        </aside>
+
+        <!-- Main Plot & Scientific Metrics Area -->
+        <div class="main-plot-area">
+          
+          <!-- Sensitivity vs Integration Canvas -->
+          <div class="canvas-container">
+            <canvas id="sensCanvas" width="1000" height="480"></canvas>
+          </div>
+
+          <!-- Primary Radiometric Metrics Grid -->
+          <div class="panel-card" style="margin-top: 1.25rem;">
+            <h4 class="panel-title"><i class="fas fa-chart-pie"></i> Presupuesto Radiométrico y Sensibilidad</h4>
+
+            <div class="metrics-grid">
+              <div class="metric-box">
+                <div class="metric-label">SEFD (Densidad de Flujo Eq.)</div>
+                <div class="metric-val" id="valSefd">--</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Sensibilidad \(\Delta S\) (\(\tau\) usuario)</div>
+                <div class="metric-val emerald" id="valSensCustom">--</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Sensibilidad \(\Delta S\) (1 Hora)</div>
+                <div class="metric-val emerald" id="valSens1h">--</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Sensibilidad en Temp. \(\Delta T_{\mathrm{rms}}\)</div>
+                <div class="metric-val amber" id="valDeltaT">--</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Área Colectora Efectiva Total \(A_{\mathrm{eff}}\)</div>
+                <div class="metric-val" id="valAreaEff">--</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Ganancia de Antena \(G\)</div>
+                <div class="metric-val" id="valGain">--</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Eficiencia de Ruze \(\eta_{\mathrm{ruze}}\)</div>
+                <div class="metric-val" id="valRuzeEff">--</div>
+              </div>
+              <div class="metric-box">
+                <div class="metric-label">Ancho de Haz (HPBW) \(\theta_{\mathrm{FWHM}}\)</div>
+                <div class="metric-val" id="valHpbw">--</div>
+              </div>
+              <div class="metric-box" style="grid-column: span 2;">
+                <div class="metric-label">Tiempo Requerido para Detección Objetivo (SNR configurada)</div>
+                <div class="metric-val amber" id="valTargetTime">--</div>
+              </div>
+            </div>
+
+            <!-- Temperature Budget Breakdown -->
+            <div style="margin-top: 1.25rem; background: rgba(8, 13, 26, 0.6); padding: 1rem; border-radius: 6px; border: 1px solid var(--border-color);">
+              <h5 style="font-size: 0.85rem; color: var(--accent-cyan); margin-bottom: 0.75rem;">
+                <i class="fas fa-thermometer-three-quarters"></i> Desglose del Presupuesto de Temperatura de Sistema \(T_{\mathrm{sys}}\):
+              </h5>
+              <div style="display: flex; gap: 1.5rem; flex-wrap: wrap; font-family: var(--font-mono); font-size: 0.85rem;">
+                <div><span style="color: var(--text-sub);">T_sys Total:</span> <strong style="color: #fff;" id="valTSys">--</strong></div>
+                <div><span style="color: var(--text-sub);">Receptor T_rec:</span> <span id="valTRec">--</span></div>
+                <div><span style="color: var(--text-sub);">Atmósfera T_atm:</span> <span id="valTAtm">--</span></div>
+                <div><span style="color: var(--text-sub);">Fondo CMB:</span> <span id="valTCmb">--</span></div>
+                <div><span style="color: var(--text-sub);">Galáctico T_gal:</span> <span id="valTGal">--</span></div>
+                <div><span style="color: var(--text-sub);">Spillover:</span> <span id="valTSpill">--</span></div>
+                <div><span style="color: var(--text-sub);">Opacidad Zenital \(\tau_0\):</span> <span id="valTau0">--</span></div>
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Tab 2: Spectra vs Frequency -->
+    <section class="tab-pane" id="tab-spectra">
+      <div class="panel-card">
+        <h4 class="panel-title"><i class="fas fa-wave-square"></i> Dependencia con la Frecuencia: Ley de Ruze y Ventanas Atmosféricas</h4>
+        <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.6; margin-bottom: 1rem;">
+          A altas frecuencias, la rugosidad superficial \(\epsilon\) del reflector introduce desfasajes destructivos gobernados por la Ley de Ruze \(\eta_{\mathrm{ruze}} = \exp(-(4\pi\epsilon/\lambda)^2)\), reduciendo drásticamente la ganancia y elevando el \(\mathrm{SEFD}\). Además, la troposfera terrestre añade picos de opacidad resonante por vapor de agua (\(\mathrm{H}_2\mathrm{O}\) a \(22.2\ \mathrm{GHz}\)) y oxígeno molecular (\(\mathrm{O}_2\) a \(60\ \mathrm{GHz}\)).
+        </p>
+        <div class="canvas-container">
+          <canvas id="spectraCanvas" width="1000" height="480"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 3: World Observatories Benchmarking -->
+    <section class="tab-pane" id="tab-benchmarks">
+      <div class="panel-card">
+        <h4 class="panel-title"><i class="fas fa-award"></i> Comparación de Área Colectora Efectiva Total \(A_{\mathrm{eff}}\) de Grandes Observatorios</h4>
+        <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.6; margin-bottom: 1.5rem;">
+          Comparativa entre las instalaciones más destacadas de la radioastronomía mundial, desde radiotelescopios parabólicos gigantes hasta arreglos interferométricos milimétricos y la próxima generación del SKA.
+        </p>
+        <div class="canvas-container">
+          <canvas id="compareCanvas" width="1000" height="440"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 4: Web Audio Simulator -->
+    <section class="tab-pane" id="tab-sonifier">
+      <div class="panel-card" style="max-width: 900px; margin: 0 auto;">
+        <h4 class="panel-title"><i class="fas fa-volume-up"></i> Simulador Sonoro: La Ecuación Radiométrica en Tiempo Real</h4>
+        <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.6; margin-bottom: 1.5rem;">
+          En radioastronomía, las fuentes cósmicas débiles están profundamente sepultadas en el ruido térmico del receptor (\(T_{\mathrm{sys}}\)). Este simulador acústico sintetiza el proceso físico de integración: a medida que el tiempo \(\tau\) se acumula, las fluctuaciones cuadráticas del ruido decrecen según \(\sigma \propto 1/\sqrt{\Delta\nu\cdot\tau}\), permitiendo que la señal astronómica emerja con claridad del siseo térmico.
+        </p>
+
+        <div class="control-group">
+          <div class="control-label">
+            <span>Duración de la Simulación Sonora:</span>
+            <span id="audioDurationVal" class="metric-val" style="font-size: 0.9rem;">8s</span>
+          </div>
+          <input type="range" id="audioDurationSlider" class="range-slider" min="3" max="20" step="1" value="8">
+        </div>
+
+        <div class="audio-progress">
+          <div class="audio-progress-bar" id="audioProgressBar"></div>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+          <span id="audioStatusText" style="font-size: 0.85rem; color: var(--text-sub);">Listo</span>
+          <span id="audioReadout" style="font-family: var(--font-mono); font-size: 0.85rem; color: var(--accent-cyan);">--</span>
+        </div>
+
+        <div class="btn-group">
+          <button class="btn btn-primary" id="playAudioBtn" style="padding: 0.85rem 1.5rem; font-size: 1rem;">
+            <i class="fas fa-play"></i> Simular Integración Radiométrica
+          </button>
+          <button class="btn" id="stopAudioBtn" style="flex: none; padding: 0.85rem 1.5rem;">
+            <i class="fas fa-stop"></i> Detener
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 5: Terminal CLI and Documentation -->
+    <section class="tab-pane" id="tab-terminal">
+      <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+        
+        <!-- Interactive Terminal CLI -->
+        <div id="cliContainer"></div>
+
+        <!-- Documentation Card -->
+        <div class="docs-content">
+          <h2>Fundamentos de Metrología y Sensibilidad en Radiotelescopios</h2>
+          
+          <h3>1. La Ecuación del Radiómetro Ideal</h3>
+          <p>
+            Un radiotelescopio mide la potencia de ruido aleatorio emitida por fuentes celestes sumada al ruido del sistema receptor. Para un ancho de banda \(\Delta\nu\) e integración durante un tiempo \(\tau\), el número de muestras independientes es \(2 \Delta\nu \tau\). La incertidumbre estadística mínima en la medida de temperatura (fluctuación cuadrática media de Nyquist) está dada por la Ecuación del Radiómetro Ideal:
+            \[ \Delta T_{\mathrm{rms}} = \frac{T_{\mathrm{sys}}}{\sqrt{\Delta\nu \cdot \tau \cdot N_p}} \]
+            donde \(N_p = 1\) para una polarización y \(N_p = 2\) para polarización ortogonal dual (Stokes I completo).
+          </p>
+
+          <h3>2. Ganancia de Antena y Densidad de Flujo Equivalente del Sistema (SEFD)</h3>
+          <p>
+            La ganancia de la antena \(G\) expresa la conversión entre el flujo electromagnético incidente en Jansky (\(1\ \mathrm{Jy} = 10^{-26}\ \mathrm{W\,m^{-2}\,Hz^{-1}}\)) y la temperatura de antena producida en Kelvin:
+            \[ G = \frac{A_{\mathrm{eff}}}{2 k_B} = \frac{\eta_{\mathrm{ap}} \cdot \eta_{\mathrm{ruze}} \cdot A_{\mathrm{geom}}}{2 k_B} \quad \left[\frac{\mathrm{K}}{\mathrm{Jy}}\right] \]
+            El \(\mathrm{SEFD}\) es la métrica unificada de mérito de un radiotelescopio: cuantifica el flujo incidente requerido para duplicar la potencia del sistema receptor:
+            \[ \mathrm{SEFD} = \frac{T_{\mathrm{sys}}}{G} = \frac{2 k_B T_{\mathrm{sys}}}{A_{\mathrm{eff}}} \quad [\mathrm{Jy}] \]
+          </p>
+
+          <h3>3. Sensibilidad en Arreglos Interferométricos</h3>
+          <p>
+            En un interferómetro de correlación cruzada con \(N_{\mathrm{ant}}\) elementos idénticos, existen \(N_{\mathrm{baselines}} = \frac{N_{\mathrm{ant}}(N_{\mathrm{ant}} - 1)}{2}\) pares independientes. La sensibilidad térmica para una fuente puntual no resuelta en el centro del campo es:
+            \[ \Delta S_{\mathrm{rms}} = \frac{\mathrm{SEFD}}{\sqrt{N_{\mathrm{ant}}(N_{\mathrm{ant}} - 1) \cdot \Delta\nu \cdot \tau \cdot N_p}} \]
+          </p>
+
+          <h3>4. La Ley de Ruze y Límite de Alta Frecuencia</h3>
+          <p>
+            Para un reflector primario con desviaciones aleatorias gaussianas de superficie de valor cuadrático medio \(\epsilon\) (en metros), la eficiencia de fase de apertura decae exponencialmente de acuerdo a la Ley de Ruze:
+            \[ \eta_{\mathrm{ruze}} = \exp\left(-\left(\frac{4\pi \epsilon}{\lambda}\right)^2\right) \]
+            Esta ecuación demuestra que cuando la longitud de onda \(\lambda\) desciende por debajo de \(\approx 16\,\epsilon\), la eficiencia cae por debajo del 50%, fijando el límite superior de frecuencia operacional de cualquier antena de radio.
+          </p>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- App Footer -->
+  <footer class="app-footer">
+    <div>
+      <strong>Radio Telescope Benchmark v2.0.0</strong> — Suite de Metrología y Sensibilidad Radiométrica (Zero-Backend).
+    </div>
+    <div class="footer-links">
+      <span>Desarrollado para radioastronomía y metrología instrumental</span> • 
+      <a href="https://github.com/lorenhey/radio-telescope-benchmark" target="_blank">GitHub</a> • 
+      <a href="https://github.com/lorenhey" target="_blank">@lorenhey</a>
+    </div>
+  </footer>
+
+  <!-- Scripts -->
+  <script src="js/radiom-engine.js"></script>
+  <script src="js/radiom-catalog.js"></script>
+  <script src="js/radiom-plotter.js"></script>
+  <script src="js/radiom-cli.js"></script>
+  <script src="js/radiom-app.js"></script>
+</body>
+</html>
