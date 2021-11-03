@@ -71,9 +71,59 @@
 
       this.plotter = new window.RadiometerPlotter('sensCanvas', 'spectraCanvas', 'compareCanvas');
 
+      this._initTheme();
       this._initCatalogUI();
       this._bindEvents();
       this.loadTelescope('vla-27');
+    }
+
+    _initTheme() {
+      const STORAGE_KEY = 'rtb-theme';
+      const mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+
+      let pref = 'system';
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved === 'system' || saved === 'dark' || saved === 'light') {
+          pref = saved;
+        }
+      } catch (e) {}
+
+      const applyTheme = (mode, persist) => {
+        pref = mode;
+        const isDark = mode === 'dark' || (mode === 'system' && Boolean(mq && mq.matches));
+        document.documentElement.setAttribute('data-theme', mode);
+        document.documentElement.setAttribute('data-resolved-theme', isDark ? 'dark' : 'light');
+
+        document.querySelectorAll('.theme-btn').forEach(btn => {
+          btn.setAttribute('aria-pressed', btn.dataset.themeValue === mode ? 'true' : 'false');
+        });
+
+        if (persist) {
+          try { localStorage.setItem(STORAGE_KEY, mode); } catch (e) {}
+        }
+
+        if (this.plotter) {
+          this.plotter.redrawAll();
+        }
+      };
+
+      document.querySelectorAll('.theme-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const val = btn.dataset.themeValue;
+          if (val === 'system' || val === 'dark' || val === 'light') {
+            applyTheme(val, true);
+          }
+        });
+      });
+
+      if (mq && mq.addEventListener) {
+        mq.addEventListener('change', () => {
+          if (pref === 'system') applyTheme('system', false);
+        });
+      }
+
+      applyTheme(pref, false);
     }
 
     _initCatalogUI() {
