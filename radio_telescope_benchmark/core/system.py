@@ -17,7 +17,7 @@ class SignalChainNode(BaseModel):
     stage_index: int = Field(..., description="Order in the signal chain, starting from 0 (closest to sky)")
 
 class ConfigurationEpoch(BaseModel):
-    id: str = Field(..., description="Epoch identifier (e.g., '2026-09-A')")
+    id: str = Field(..., description="Epoch identifier (e.g., '2022-09-A')")
     date_start: str = Field(..., description="Start date of this configuration")
     date_end: Optional[str] = Field(None, description="End date of this configuration")
     description: str = Field(..., description="Description of the epoch changes")

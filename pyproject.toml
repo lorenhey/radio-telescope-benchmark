@@ -4,11 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "radio-telescope-benchmark"
-version = "2.0.0"
-authors = [
-  { name="Loren", email="lorenhey@example.com" },
-]
-description = "Metrological characterization library and radiometer sensitivity calculator for radio telescopes."
+version = "0.7.2"
+description = "Librería Python y CLI para caracterización de radiotelescopios y cálculo de sensibilidad radiométrica. / Python library and CLI for radio telescope characterization and radiometer sensitivity calculations."
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.10"

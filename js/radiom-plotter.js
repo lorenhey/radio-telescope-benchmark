@@ -56,39 +56,74 @@
     return String(n).split('').map(c => SUP_DIGITS[c] || c).join('');
   }
 
-  function commaNum(str) {
-    return String(str).replace('.', ',');
+  const PLOT_I18N = {
+    es: {
+      locale: 'es-AR',
+      emptySens: 'Parámetros insuficientes o fuera de dominio para calcular la curva.',
+      emptySpectra: 'Parámetros insuficientes para calcular la respuesta en frecuencia.',
+      targetPrefix: 'Objetivo:',
+      sensX: 'Tiempo de integración τ (escala logarítmica)',
+      sensY: 'Sensibilidad puntual ΔS (1σ)',
+      bandH2O: 'H₂O 22,2 GHz',
+      legSefd: 'SEFD [Jy] (eje izq.)',
+      legEff: 'η_ap · η_ruze [%] (der.)',
+      spectraX: 'Frecuencia de observación ν [GHz] (escala logarítmica)',
+      spectraYRight: 'Eficiencia total [%]',
+      modeLog: 'escala logarítmica',
+      modeLin: 'escala lineal',
+      compareCaption: (mode) => `Área colectora efectiva total A_eff a frecuencia nominal (${mode})`
+    },
+    en: {
+      locale: 'en-US',
+      emptySens: 'Insufficient or out-of-domain parameters to compute the curve.',
+      emptySpectra: 'Insufficient parameters to compute the frequency response.',
+      targetPrefix: 'Target:',
+      sensX: 'Integration time τ (logarithmic scale)',
+      sensY: 'Point-source sensitivity ΔS (1σ)',
+      bandH2O: 'H₂O 22.2 GHz',
+      legSefd: 'SEFD [Jy] (left axis)',
+      legEff: 'η_ap · η_ruze [%] (right)',
+      spectraX: 'Observing frequency ν [GHz] (logarithmic scale)',
+      spectraYRight: 'Total efficiency [%]',
+      modeLog: 'logarithmic scale',
+      modeLin: 'linear scale',
+      compareCaption: (mode) => `Total effective collecting area A_eff at nominal frequency (${mode})`
+    }
+  };
+
+  function fmtDec(str, lang) {
+    return lang === 'en' ? String(str) : String(str).replace('.', ',');
   }
 
-  function formatFluxUJy(valUJy) {
+  function formatFluxUJy(valUJy, lang = 'es') {
     if (!isFinite(valUJy) || valUJy <= 0) return '—';
-    if (valUJy >= 1e6) return `${commaNum((valUJy / 1e6).toPrecision(3))} Jy`;
-    if (valUJy >= 1e3) return `${commaNum((valUJy / 1e3).toPrecision(3))} mJy`;
-    if (valUJy >= 1) return `${commaNum(valUJy.toFixed(1))} μJy`;
-    return `${commaNum(valUJy.toPrecision(3))} μJy`;
+    if (valUJy >= 1e6) return `${fmtDec((valUJy / 1e6).toPrecision(3), lang)} Jy`;
+    if (valUJy >= 1e3) return `${fmtDec((valUJy / 1e3).toPrecision(3), lang)} mJy`;
+    if (valUJy >= 1) return `${fmtDec(valUJy.toFixed(1), lang)} μJy`;
+    return `${fmtDec(valUJy.toPrecision(3), lang)} μJy`;
   }
 
-  function formatDecadeFlux(exp) {
+  function formatDecadeFlux(exp, lang = 'es') {
     const valUJy = Math.pow(10, exp);
     if (exp >= 9) return `10${toSup(exp - 6)} Jy`;
     if (exp >= 6) return `${valUJy / 1e6} Jy`;
     if (exp >= 3) return `${valUJy / 1e3} mJy`;
     if (exp >= 0) return `${valUJy} μJy`;
-    return `${commaNum(valUJy.toFixed(Math.abs(exp)))} μJy`;
+    return `${fmtDec(valUJy.toFixed(Math.abs(exp)), lang)} μJy`;
   }
 
-  function formatDecadeJy(exp) {
+  function formatDecadeJy(exp, lang = 'es') {
     if (exp >= 6) return `10${toSup(exp)} Jy`;
     if (exp >= 4) return `${Math.pow(10, exp - 3)} kJy`;
     if (exp >= 0) return `${Math.pow(10, exp)} Jy`;
-    return `${commaNum(Math.pow(10, exp).toFixed(Math.abs(exp)))} Jy`;
+    return `${fmtDec(Math.pow(10, exp).toFixed(Math.abs(exp)), lang)} Jy`;
   }
 
-  function formatTimeShort(sec) {
-    if (sec < 1) return `${commaNum(sec.toFixed(2))} s`;
-    if (sec < 60) return `${commaNum(sec.toFixed(1))} s`;
-    if (sec < 3600) return `${commaNum((sec / 60).toFixed(1))} min`;
-    return `${commaNum((sec / 3600).toFixed(2))} h`;
+  function formatTimeShort(sec, lang = 'es') {
+    if (sec < 1) return `${fmtDec(sec.toFixed(2), lang)} s`;
+    if (sec < 60) return `${fmtDec(sec.toFixed(1), lang)} s`;
+    if (sec < 3600) return `${fmtDec((sec / 60).toFixed(1), lang)} min`;
+    return `${fmtDec((sec / 3600).toFixed(2), lang)} h`;
   }
 
   class RadiometerPlotter {
@@ -102,10 +137,16 @@
       this.compareCanvas = document.getElementById(compareCanvasId);
       this.compareCtx = this.compareCanvas ? this.compareCanvas.getContext('2d') : null;
 
+      this.lang = 'es';
       this.sensCursor = null;
       this.spectraCursor = null;
       this.lastCompareArgs = null;
       this._initEvents();
+    }
+
+    setLanguage(lang) {
+      this.lang = lang === 'en' ? 'en' : 'es';
+      this.redrawAll();
     }
 
     _getTheme() {
@@ -200,8 +241,9 @@
       const { width, height } = this._setupHiDPI(this.sensCanvas, this.sensCtx);
       const ctx = this.sensCtx;
 
+      const tr = PLOT_I18N[this.lang] || PLOT_I18N.es;
       if (!data || !data.times || data.times.length < 2) {
-        this._drawEmptyState(ctx, width, height, 'Parámetros insuficientes o fuera de dominio para calcular la curva.', t);
+        this._drawEmptyState(ctx, width, height, tr.emptySens, t);
         return;
       }
 
@@ -251,7 +293,7 @@
       ctx.fillStyle = t.muted;
 
       const xLabels = [
-        { t: 0.1, label: '0,1 s' },
+        { t: 0.1, label: fmtDec('0.1', this.lang) + ' s' },
         { t: 1.0, label: '1 s' },
         { t: 10.0, label: '10 s' },
         { t: 60.0, label: '1 min' },
@@ -285,7 +327,7 @@
         ctx.stroke();
 
         ctx.textAlign = 'right';
-        ctx.fillText(formatDecadeFlux(exp), pLeft - 9, py + 4);
+        ctx.fillText(formatDecadeFlux(exp, this.lang), pLeft - 9, py + 4);
       }
 
       // Clipped curves
@@ -308,7 +350,7 @@
           ctx.setLineDash([]);
 
           const labelY = tY - 7 < pTop + 16 ? tY + 15 : tY - 7;
-          this._drawLabelWithBackdrop(ctx, `Objetivo: ${formatFluxUJy(targetFluxUJy)}`, pRight - 8, labelY, 'right', t.target, t);
+          this._drawLabelWithBackdrop(ctx, `${tr.targetPrefix} ${formatFluxUJy(targetFluxUJy, this.lang)}`, pRight - 8, labelY, 'right', t.target, t);
         }
       }
 
@@ -357,7 +399,7 @@
 
         this._drawLabelWithBackdrop(
           ctx,
-          `τ=${formatTimeShort(currentTauS)}, ΔS=${formatFluxUJy(currentSensUJy)}`,
+          `τ=${formatTimeShort(currentTauS, this.lang)}, ΔS=${formatFluxUJy(currentSensUJy, this.lang)}`,
           tx,
           ty,
           align,
@@ -377,12 +419,12 @@
       ctx.fillStyle = t.ink;
       ctx.font = `12px ${FONTS.serif}`;
       ctx.textAlign = 'center';
-      ctx.fillText('Tiempo de integración τ (escala logarítmica)', pLeft + pW / 2, pBottom + 41);
+      ctx.fillText(tr.sensX, pLeft + pW / 2, pBottom + 41);
 
       ctx.save();
       ctx.translate(18, pTop + pH / 2);
       ctx.rotate(-Math.PI / 2);
-      ctx.fillText('Sensibilidad puntual ΔS (1σ)', 0, 0);
+      ctx.fillText(tr.sensY, 0, 0);
       ctx.restore();
 
       // Hover readout
@@ -414,8 +456,8 @@
         ctx.arc(this.sensCursor.x, curPy, 4, 0, 2 * Math.PI);
         ctx.fill();
 
-        const tText = `τ  = ${formatTimeShort(curTau)}`;
-        const sText = `ΔS = ${formatFluxUJy(curSens)}`;
+        const tText = `τ  = ${formatTimeShort(curTau, this.lang)}`;
+        const sText = `ΔS = ${formatFluxUJy(curSens, this.lang)}`;
         ctx.font = `11px ${FONTS.mono}`;
         const boxW = Math.max(ctx.measureText(tText).width, ctx.measureText(sText).width) + 18;
         const boxH = 38;
@@ -447,8 +489,9 @@
       const { width, height } = this._setupHiDPI(this.spectraCanvas, this.spectraCtx);
       const ctx = this.spectraCtx;
 
+      const tr = PLOT_I18N[this.lang] || PLOT_I18N.es;
       if (!data || !data.freqs || data.freqs.length < 2) {
-        this._drawEmptyState(ctx, width, height, 'Parámetros insuficientes para calcular la respuesta en frecuencia.', t);
+        this._drawEmptyState(ctx, width, height, tr.emptySpectra, t);
         return;
       }
 
@@ -502,7 +545,7 @@
           ctx.stroke();
 
           ctx.textAlign = idx === 0 ? 'left' : idx === xTicks.length - 1 ? 'right' : 'center';
-          ctx.fillText(f < 1 ? commaNum(f) : String(f), px, pBottom + 18);
+          ctx.fillText(f < 1 ? fmtDec(f, this.lang) : String(f), px, pBottom + 18);
         }
       });
 
@@ -517,7 +560,7 @@
 
         ctx.fillStyle = t.primary;
         ctx.textAlign = 'right';
-        ctx.fillText(formatDecadeJy(exp), pLeft - 9, py + 4);
+        ctx.fillText(formatDecadeJy(exp, this.lang), pLeft - 9, py + 4);
       }
 
       // Right Y axis ticks (Efficiency 0..100%)
@@ -541,7 +584,7 @@
 
       // Tropospheric bands (neutral gray shading)
       const bands = [
-        { fLow: 19.5, fHigh: 25.0, label: 'H₂O 22,2 GHz' },
+        { fLow: 19.5, fHigh: 25.0, label: tr.bandH2O },
         { fLow: 53.0, fHigh: 67.0, label: 'O₂ 60 GHz' }
       ];
       bands.forEach(b => {
@@ -570,7 +613,7 @@
         const nearRight = ax > pLeft + pW * 0.72;
         const align = nearRight ? 'right' : 'left';
         const lx = nearRight ? ax - 7 : ax + 7;
-        const fStr = activeFreqGhz < 10 ? commaNum(activeFreqGhz.toFixed(2)) : commaNum(activeFreqGhz.toFixed(1));
+        const fStr = activeFreqGhz < 10 ? fmtDec(activeFreqGhz.toFixed(2), this.lang) : fmtDec(activeFreqGhz.toFixed(1), this.lang);
         this._drawLabelWithBackdrop(ctx, `ν = ${fStr} GHz`, lx, pBottom - 10, align, t.ink, t);
       }
 
@@ -626,7 +669,7 @@
       ctx.fillStyle = t.ink;
       ctx.font = `11px ${FONTS.mono}`;
       ctx.textAlign = 'left';
-      ctx.fillText('SEFD [Jy] (eje izq.)', legX + 32, legY + 18);
+      ctx.fillText(tr.legSefd, legX + 32, legY + 18);
 
       ctx.strokeStyle = t.secondary;
       ctx.lineWidth = 2;
@@ -636,13 +679,13 @@
       ctx.lineTo(legX + 26, legY + 32);
       ctx.stroke();
       ctx.setLineDash([]);
-      ctx.fillText('η_ap · η_ruze [%] (der.)', legX + 32, legY + 36);
+      ctx.fillText(tr.legEff, legX + 32, legY + 36);
 
       // Axis labels
       ctx.fillStyle = t.ink;
       ctx.font = `12px ${FONTS.serif}`;
       ctx.textAlign = 'center';
-      ctx.fillText('Frecuencia de observación ν [GHz] (escala logarítmica)', pLeft + pW / 2, pBottom + 40);
+      ctx.fillText(tr.spectraX, pLeft + pW / 2, pBottom + 40);
 
       ctx.save();
       ctx.translate(18, pTop + pH / 2);
@@ -655,7 +698,7 @@
       ctx.translate(width - 14, pTop + pH / 2);
       ctx.rotate(Math.PI / 2);
       ctx.fillStyle = t.secondary;
-      ctx.fillText('Eficiencia total [%]', 0, 0);
+      ctx.fillText(tr.spectraYRight, 0, 0);
       ctx.restore();
 
       // Hover readout
@@ -678,9 +721,9 @@
         ctx.stroke();
         ctx.setLineDash([]);
 
-        const l1 = `ν    = ${commaNum(fVal < 10 ? fVal.toFixed(2) : fVal.toFixed(1))} GHz`;
-        const l2 = `SEFD = ${sVal > 1e6 ? commaNum(sVal.toExponential(2)) : commaNum(sVal.toFixed(1))} Jy`;
-        const l3 = `ηtot = ${commaNum(eVal.toFixed(1))} %`;
+        const l1 = `ν    = ${fmtDec(fVal < 10 ? fVal.toFixed(2) : fVal.toFixed(1), this.lang)} GHz`;
+        const l2 = `SEFD = ${sVal > 1e6 ? fmtDec(sVal.toExponential(2), this.lang) : fmtDec(sVal.toFixed(1), this.lang)} Jy`;
+        const l3 = `ηtot = ${fmtDec(eVal.toFixed(1), this.lang)} %`;
 
         ctx.font = `11px ${FONTS.mono}`;
         const boxW = Math.max(ctx.measureText(l1).width, ctx.measureText(l2).width, ctx.measureText(l3).width) + 18;
@@ -718,6 +761,7 @@
       ctx.fillStyle = t.bg;
       ctx.fillRect(0, 0, width, height);
 
+      const tr = PLOT_I18N[this.lang] || PLOT_I18N.es;
       if (!items || items.length === 0) return;
 
       const padLeft = 175;
@@ -768,7 +812,7 @@
           ctx.stroke();
 
           ctx.textAlign = exp === minLog ? 'left' : exp === maxLog ? 'right' : 'center';
-          ctx.fillText(`${val.toLocaleString('es-AR')} m²`, px, pBottom + 16);
+          ctx.fillText(`${val.toLocaleString(tr.locale)} m²`, px, pBottom + 16);
         }
       } else {
         const steps = 4;
@@ -781,7 +825,7 @@
           ctx.stroke();
 
           ctx.textAlign = s === 0 ? 'left' : s === steps ? 'right' : 'center';
-          ctx.fillText(`${Math.round(val).toLocaleString('es-AR')} m²`, px, pBottom + 16);
+          ctx.fillText(`${Math.round(val).toLocaleString(tr.locale)} m²`, px, pBottom + 16);
         }
       }
 
@@ -797,7 +841,8 @@
         ctx.fillStyle = isActive ? t.primary : t.ink;
         ctx.font = `${isActive ? 'bold ' : ''}12px ${FONTS.serif}`;
         ctx.textAlign = 'right';
-        ctx.fillText(item.shortName || item.name, pLeft - 10, y + barH / 2 + 4);
+        const labelName = this.lang === 'en' ? (item.shortNameEn || item.shortName || item.nameEn || item.name) : (item.shortName || item.name);
+        ctx.fillText(labelName, pLeft - 10, y + barH / 2 + 4);
 
         // Bar
         ctx.fillStyle = isActive ? t.primary : t.barMuted;
@@ -811,8 +856,8 @@
         ctx.font = `${isActive ? 'bold ' : ''}11px ${FONTS.mono}`;
         ctx.textAlign = 'right';
         const valText = aEff < 100
-          ? `${commaNum(aEff.toFixed(1))} m²`
-          : `${Math.round(aEff).toLocaleString('es-AR')} m²`;
+          ? `${fmtDec(aEff.toFixed(1), this.lang)} m²`
+          : `${Math.round(aEff).toLocaleString(tr.locale)} m²`;
         ctx.fillText(valText, width - 10, y + barH / 2 + 4);
       }
 
@@ -825,8 +870,8 @@
       ctx.fillStyle = t.ink;
       ctx.font = `12px ${FONTS.serif}`;
       ctx.textAlign = 'center';
-      const modeText = scaleMode === 'log' ? 'escala logarítmica' : 'escala lineal';
-      ctx.fillText(`Área colectora efectiva total A_eff a frecuencia nominal (${modeText})`, pLeft + pW / 2, pBottom + 35);
+      const modeText = scaleMode === 'log' ? tr.modeLog : tr.modeLin;
+      ctx.fillText(tr.compareCaption(modeText), pLeft + pW / 2, pBottom + 35);
     }
   }
 

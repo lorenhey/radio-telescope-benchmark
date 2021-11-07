@@ -11,8 +11,11 @@
     {
       id: 'vla-27',
       name: 'VLA (Very Large Array) — Banda L',
+      nameEn: 'VLA (Very Large Array) — L-Band',
       shortName: 'VLA (27×25 m)',
+      shortNameEn: 'VLA (27×25 m)',
       location: 'Plains of San Agustin, New Mexico, EE. UU. (2124 m)',
+      locationEn: 'Plains of San Agustin, New Mexico, USA (2124 m)',
       type: 'interferometer',
       nAntennas: 27,
       diameterM: 25.0,
@@ -25,14 +28,18 @@
       elevationDeg: 45.0,
       pwvMm: 4.0,
       nPol: 2,
-      description: 'Interferómetro de 27 reflectores parabólicos de 25 m en configuración en Y (351 líneas de base). Referencia nominal en banda L (1,42 GHz).'
+      description: 'Interferómetro de 27 reflectores parabólicos de 25 m en configuración en Y (351 líneas de base). Referencia nominal en banda L (1,42 GHz).',
+      descriptionEn: '27-antenna interferometer of 25 m parabolic reflectors in a Y-shaped array (351 baselines). Nominal L-band reference (1.42 GHz).'
     },
 
     {
       id: 'alma-band6',
       name: 'ALMA — Banda 6 (12 m Array)',
+      nameEn: 'ALMA — Band 6 (12 m Array)',
       shortName: 'ALMA (50×12 m)',
+      shortNameEn: 'ALMA (50×12 m)',
       location: 'Llano de Chajnantor, Atacama, Chile (5058 m)',
+      locationEn: 'Chajnantor Plateau, Atacama, Chile (5058 m)',
       type: 'interferometer',
       nAntennas: 50,
       diameterM: 12.0,
@@ -45,14 +52,18 @@
       elevationDeg: 60.0,
       pwvMm: 0.75,
       nPol: 2,
-      description: 'Arreglo milimétrico de 50 antenas de 12 m con precisión superficial de 20 μm RMS, emplazado a 5058 m de altitud con bajo vapor de agua precipitable.'
+      description: 'Arreglo milimétrico de 50 antenas de 12 m con precisión superficial de 20 μm RMS, emplazado a 5058 m de altitud con bajo vapor de agua precipitable.',
+      descriptionEn: 'Millimeter array of fifty 12 m antennas with 20 μm RMS surface accuracy, sited at 5058 m altitude with low precipitable water vapor.'
     },
 
     {
       id: 'fast-300',
       name: 'FAST — Apertura Activa 300 m',
+      nameEn: 'FAST — 300 m Active Aperture',
       shortName: 'FAST (300 m)',
+      shortNameEn: 'FAST (300 m)',
       location: 'Pingtang, Guizhou, China (1100 m)',
+      locationEn: 'Pingtang, Guizhou, China (1100 m)',
       type: 'singledish',
       nAntennas: 1,
       diameterM: 300.0,
@@ -65,14 +76,18 @@
       elevationDeg: 75.0,
       pwvMm: 6.0,
       nPol: 2,
-      description: 'Reflector esférico de 500 m con apertura parabólica iluminada activa de 300 m. Alta ganancia por antena y baja temperatura de receptor en banda L.'
+      description: 'Reflector esférico de 500 m con apertura parabólica iluminada activa de 300 m. Alta ganancia por antena y baja temperatura de receptor en banda L.',
+      descriptionEn: '500 m spherical reflector with a 300 m active illuminated parabolic aperture. High single-dish gain and low receiver temperature in L-band.'
     },
 
     {
       id: 'gbt-100',
       name: 'Green Bank Telescope (GBT 100 m)',
+      nameEn: 'Green Bank Telescope (GBT 100 m)',
       shortName: 'GBT (100 m)',
+      shortNameEn: 'GBT (100 m)',
       location: 'Green Bank, West Virginia, EE. UU. (808 m)',
+      locationEn: 'Green Bank, West Virginia, USA (808 m)',
       type: 'singledish',
       nAntennas: 1,
       diameterM: 100.0,
@@ -85,14 +100,18 @@
       elevationDeg: 50.0,
       pwvMm: 5.0,
       nPol: 2,
-      description: 'Reflector orientable de 100 m con óptica fuera de eje (apertura sin obstrucción de soportes), lo que reduce la difracción y el spillover de suelo.'
+      description: 'Reflector orientable de 100 m con óptica fuera de eje (apertura sin obstrucción de soportes), lo que reduce la difracción y el spillover de suelo.',
+      descriptionEn: '100 m steerable reflector with off-axis optics (unblocked aperture), minimizing diffraction and ground spillover.'
     },
 
     {
       id: 'effelsberg-100',
       name: 'Effelsberg 100 m (MPIfR)',
+      nameEn: 'Effelsberg 100 m (MPIfR)',
       shortName: 'Effelsberg (100 m)',
+      shortNameEn: 'Effelsberg (100 m)',
       location: 'Bad Münstereifel-Effelsberg, Alemania (319 m)',
+      locationEn: 'Bad Münstereifel-Effelsberg, Germany (319 m)',
       type: 'singledish',
       nAntennas: 1,
       diameterM: 100.0,
@@ -105,14 +124,18 @@
       elevationDeg: 45.0,
       pwvMm: 8.0,
       nPol: 2,
-      description: 'Radiotelescopio parabólico orientable de 100 m con estructura de deformación homóloga para mantener la geometría del foco en función de la elevación.'
+      description: 'Radiotelescopio parabólico orientable de 100 m con estructura de deformación homóloga para mantener la geometría del foco en función de la elevación.',
+      descriptionEn: '100 m steerable parabolic radio telescope with homologous deformation structure to preserve focus geometry across elevation.'
     },
 
     {
       id: 'parkes-64',
       name: 'Parkes 64 m (Murriyang)',
+      nameEn: 'Parkes 64 m (Murriyang)',
       shortName: 'Parkes (64 m)',
+      shortNameEn: 'Parkes (64 m)',
       location: 'Parkes, New South Wales, Australia (392 m)',
+      locationEn: 'Parkes, New South Wales, Australia (392 m)',
       type: 'singledish',
       nAntennas: 1,
       diameterM: 64.0,
@@ -125,14 +148,18 @@
       elevationDeg: 55.0,
       pwvMm: 6.0,
       nPol: 2,
-      description: 'Antena parabólica de 64 m operada por CSIRO en el hemisferio sur, empleada en observaciones de púlsares, transitorios y línea H I de 21 cm.'
+      description: 'Antena parabólica de 64 m operada por CSIRO en el hemisferio sur, empleada en observaciones de púlsares, transitorios y línea H I de 21 cm.',
+      descriptionEn: '64 m parabolic dish operated by CSIRO in the southern hemisphere, used for pulsars, transients, and 21 cm H I line observations.'
     },
 
     {
       id: 'ska1-mid',
       name: 'SKA1-Mid (197 antenas, referencia nominal)',
+      nameEn: 'SKA1-Mid (197 antennas, nominal reference)',
       shortName: 'SKA1-Mid (197×14,5 m)',
+      shortNameEn: 'SKA1-Mid (197×14.5 m)',
       location: 'Karoo, Sudáfrica (1050 m)',
+      locationEn: 'Karoo, South Africa (1050 m)',
       type: 'interferometer',
       nAntennas: 197,
       diameterM: 14.5,
@@ -145,14 +172,18 @@
       elevationDeg: 50.0,
       pwvMm: 3.0,
       nPol: 2,
-      description: 'Configuración nominal combinada de 197 reflectores (133 antenas SKA de 15 m y 64 antenas MeerKAT de 13,5 m; diámetro medio ponderado 14,5 m).'
+      description: 'Configuración nominal combinada de 197 reflectores (133 antenas SKA de 15 m y 64 antenas MeerKAT de 13,5 m; diámetro medio ponderado 14,5 m).',
+      descriptionEn: 'Combined nominal configuration of 197 reflectors (133 SKA 15 m dishes and 64 MeerKAT 13.5 m dishes; weighted mean diameter 14.5 m).'
     },
 
     {
       id: 'amateur-3m',
       name: 'Parabólica universitaria 2,4 m + SDR',
+      nameEn: 'University 2.4 m Dish + SDR',
       shortName: 'Docente (2,4 m SDR)',
+      shortNameEn: 'Teaching (2.4 m SDR)',
       location: 'Estación de laboratorio / observatorio docente',
+      locationEn: 'Laboratory station / teaching observatory',
       type: 'singledish',
       nAntennas: 1,
       diameterM: 2.4,
@@ -165,7 +196,8 @@
       elevationDeg: 45.0,
       pwvMm: 10.0,
       nPol: 2,
-      description: 'Configuración típica de banco docente con plato de 2,4 m, LNA comercial y receptor SDR de 2,4 MHz de ancho de banda para espectroscopía H I a 1,42 GHz.'
+      description: 'Configuración típica de banco docente con plato de 2,4 m, LNA comercial y receptor SDR de 2,4 MHz de ancho de banda para espectroscopía H I a 1,42 GHz.',
+      descriptionEn: 'Typical teaching bench setup with a 2.4 m dish, commercial LNA, and 2.4 MHz SDR receiver for 1.42 GHz H I spectroscopy.'
     }
   ];
 

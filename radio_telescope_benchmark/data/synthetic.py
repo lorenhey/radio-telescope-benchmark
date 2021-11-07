@@ -12,8 +12,8 @@ def generate_synthetic_telescope() -> TelescopeSystem:
     sdr = Component(id="sdr1", type="SDR", specifications={"sample_rate_msps": "2.4", "adc_bits": "8"})
 
     epoch = ConfigurationEpoch(
-        id="2026-09-A",
-        date_start="2026-09-01T00:00:00Z",
+        id="2022-09-A",
+        date_start="2022-09-01T00:00:00Z",
         description="Initial build",
         components=[antenna, feed, lna, filter_rf, cable, sdr],
         signal_chain=[

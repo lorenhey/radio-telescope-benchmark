@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Hoja de cálculo radiométrica para estimar sensibilidad puntual (ΔS), temperatura de sistema (T_sys), SEFD y Ley de Ruze. / Radiometric worksheet for point-source sensitivity (ΔS), system temperature (T_sys), SEFD, and Ruze's Law.">
   <title>Radio Telescope Benchmark — Calculadora Radiométrica y Presupuesto Térmico</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' fill='%23ffffff'/><path d='M12 44 A 24 24 0 0 1 52 44' fill='none' stroke='%23111111' stroke-width='4'/><line x1='32' y1='44' x2='32' y2='18' stroke='%23111111' stroke-width='3'/><circle cx='32' cy='18' r='4' fill='%23003366'/></svg>">
   <script>
@@ -15,6 +16,13 @@
       var isDark = pref === 'dark' || (pref === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
       document.documentElement.setAttribute('data-theme', pref);
       document.documentElement.setAttribute('data-resolved-theme', isDark ? 'dark' : 'light');
+
+      var lang = 'es';
+      try {
+        var savedLang = localStorage.getItem('rtb-lang');
+        if (savedLang === 'es' || savedLang === 'en') lang = savedLang;
+      } catch (e) {}
+      document.documentElement.setAttribute('lang', lang);
     })();
   </script>
   <link rel="stylesheet" href="css/style.css">
@@ -26,27 +34,31 @@
       <div class="masthead-top">
         <h1 class="doc-title">Radio Telescope Benchmark</h1>
         <div class="masthead-right">
-          <div class="doc-meta">
-            v2.0.0 · Sin backend · <a href="https://github.com/lorenhey/radio-telescope-benchmark" target="_blank" rel="noopener">GitHub</a> · <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0 1.0</a>
+          <div class="doc-meta" data-i18n-html="docMeta">
+            v0.7.2 · Sin backend · <a href="https://github.com/lorenhey/radio-telescope-benchmark" target="_blank" rel="noopener">GitHub</a> · <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0 1.0</a>
           </div>
-          <div class="theme-switch" role="group" aria-label="Modo de color">
-            <button type="button" class="theme-btn" data-theme-value="system" aria-pressed="true">Sistema</button>
-            <button type="button" class="theme-btn" data-theme-value="dark" aria-pressed="false">Oscuro</button>
-            <button type="button" class="theme-btn" data-theme-value="light" aria-pressed="false">Claro</button>
+          <div class="lang-switch" role="group" aria-label="Idioma / Language">
+            <button type="button" class="lang-btn" data-lang-value="es" aria-pressed="true">ES</button>
+            <button type="button" class="lang-btn" data-lang-value="en" aria-pressed="false">EN</button>
+          </div>
+          <div class="theme-switch" role="group" aria-label="Modo de color" data-i18n-aria="themeGroupAria">
+            <button type="button" class="theme-btn" data-theme-value="system" aria-pressed="true" data-i18n="themeSystem">Sistema</button>
+            <button type="button" class="theme-btn" data-theme-value="dark" aria-pressed="false" data-i18n="themeDark">Oscuro</button>
+            <button type="button" class="theme-btn" data-theme-value="light" aria-pressed="false" data-i18n="themeLight">Claro</button>
           </div>
         </div>
       </div>
-      <p class="doc-subtitle">
+      <p class="doc-subtitle" data-i18n-html="docSubtitle">
         Hoja de cálculo radiométrica para estimar sensibilidad puntual (ΔS), presupuesto de temperatura de sistema (T<sub>sys</sub>), SEFD y pérdida por rugosidad superficial (Ley de Ruze) en platos únicos e interferómetros.
       </p>
-      <nav class="section-nav" aria-label="Secciones de la hoja técnica">
-        <a href="#sec-calculadora">1. Calculadora y presupuesto</a>
+      <nav class="section-nav" aria-label="Secciones de la hoja técnica" data-i18n-aria="navAria">
+        <a href="#sec-calculadora" data-i18n="nav1">1. Calculadora y presupuesto</a>
         <span class="nav-sep" aria-hidden="true">·</span>
-        <a href="#sec-frecuencia">2. SEFD y Ley de Ruze</a>
+        <a href="#sec-frecuencia" data-i18n="nav2">2. SEFD y Ley de Ruze</a>
         <span class="nav-sep" aria-hidden="true">·</span>
-        <a href="#sec-catalogo">3. Catálogo de observatorios</a>
+        <a href="#sec-catalogo" data-i18n="nav3">3. Catálogo de observatorios</a>
         <span class="nav-sep" aria-hidden="true">·</span>
-        <a href="#sec-referencia">4. Ecuaciones y CLI Python</a>
+        <a href="#sec-referencia" data-i18n="nav4">4. Ecuaciones y CLI Python</a>
       </nav>
     </header>
 
@@ -54,13 +66,13 @@
 
       <!-- Sección 1: Calculadora y presupuesto -->
       <section class="doc-section" id="sec-calculadora">
-        <h2 class="section-heading"><span class="section-num">1.</span>Calculadora radiométrica y presupuesto térmico</h2>
+        <h2 class="section-heading" data-i18n-html="sec1Heading"><span class="section-num">1.</span>Calculadora radiométrica y presupuesto térmico</h2>
 
         <div class="preset-bar">
           <div class="preset-controls">
-            <label for="telescopeSelect">Configuración de referencia:</label>
+            <label for="telescopeSelect" data-i18n="presetLabel">Configuración de referencia:</label>
             <select id="telescopeSelect"></select>
-            <button type="button" class="btn btn-compact" id="resetPresetBtn">Restablecer valores</button>
+            <button type="button" class="btn btn-compact" id="resetPresetBtn" data-i18n="resetBtn">Restablecer valores</button>
           </div>
           <div class="preset-summary">
             <div>
@@ -70,11 +82,11 @@
               <p class="preset-desc" id="metaDesc"></p>
             </div>
             <dl class="preset-facts">
-              <dt>Sitio</dt>
+              <dt data-i18n="factSite">Sitio</dt>
               <dd id="metaLocation">—</dd>
-              <dt>Arquitectura</dt>
+              <dt data-i18n="factArch">Arquitectura</dt>
               <dd id="metaArch">—</dd>
-              <dt>Líneas de base</dt>
+              <dt data-i18n="factBaselines">Líneas de base</dt>
               <dd id="metaBaselines">—</dd>
             </dl>
           </div>
@@ -85,81 +97,81 @@
           <!-- Parámetros de entrada -->
           <div class="param-column">
             <fieldset class="param-group">
-              <legend>Geometría y reflector</legend>
+              <legend data-i18n="legendGeom">Geometría y reflector</legend>
               <div class="field-row">
-                <label for="inputDiameter">Diámetro del plato D <span class="field-unit">[m]</span></label>
+                <label for="inputDiameter" data-i18n-html="lblDiameter">Diámetro del plato D <span class="field-unit">[m]</span></label>
                 <input type="number" id="inputDiameter" value="25" step="0.5" min="0.1">
               </div>
               <div class="field-row">
-                <label for="inputAntennas">Cantidad de antenas N<sub>ant</sub></label>
+                <label for="inputAntennas" data-i18n-html="lblAntennas">Cantidad de antenas N<sub>ant</sub></label>
                 <input type="number" id="inputAntennas" value="27" step="1" min="1">
               </div>
               <div class="field-row">
-                <label for="inputApertureEff">Eficiencia de apertura η<sub>ap</sub></label>
+                <label for="inputApertureEff" data-i18n-html="lblApertureEff">Eficiencia de apertura η<sub>ap</sub></label>
                 <input type="number" id="inputApertureEff" value="0.62" step="0.01" min="0.01" max="1">
               </div>
               <div class="field-row">
-                <label for="inputSurfaceRms">Rugosidad RMS ε <span class="field-unit">[mm]</span></label>
+                <label for="inputSurfaceRms" data-i18n-html="lblSurfaceRms">Rugosidad RMS ε <span class="field-unit">[mm]</span></label>
                 <input type="number" id="inputSurfaceRms" value="0.45" step="0.01" min="0">
               </div>
             </fieldset>
 
             <fieldset class="param-group">
-              <legend>Frecuencia y receptor</legend>
+              <legend data-i18n="legendFreq">Frecuencia y receptor</legend>
               <div class="field-row">
-                <label for="inputFreqGhz">Frecuencia central ν <span class="field-unit">[GHz]</span></label>
+                <label for="inputFreqGhz" data-i18n-html="lblFreq">Frecuencia central ν <span class="field-unit">[GHz]</span></label>
                 <input type="number" id="inputFreqGhz" value="1.42" step="0.1" min="0.05">
               </div>
               <div class="field-row">
-                <label for="inputBwMhz">Ancho de banda Δν <span class="field-unit">[MHz]</span></label>
+                <label for="inputBwMhz" data-i18n-html="lblBw">Ancho de banda Δν <span class="field-unit">[MHz]</span></label>
                 <input type="number" id="inputBwMhz" value="1000" step="10" min="0.01">
               </div>
               <div class="field-row">
-                <label for="inputTRec">Temp. receptor T<sub>rec</sub> <span class="field-unit">[K]</span></label>
+                <label for="inputTRec" data-i18n-html="lblTRec">Temp. receptor T<sub>rec</sub> <span class="field-unit">[K]</span></label>
                 <input type="number" id="inputTRec" value="22" step="1" min="0">
               </div>
               <div class="field-row">
-                <label for="inputTSpill">Spillover T<sub>spill</sub> <span class="field-unit">[K]</span></label>
+                <label for="inputTSpill" data-i18n-html="lblTSpill">Spillover T<sub>spill</sub> <span class="field-unit">[K]</span></label>
                 <input type="number" id="inputTSpill" value="4" step="0.5" min="0">
               </div>
               <div class="field-row">
-                <span class="field-label" id="nPolLabel">Polarizaciones N<sub>p</sub></span>
+                <span class="field-label" id="nPolLabel" data-i18n-html="lblNPol">Polarizaciones N<sub>p</sub></span>
                 <div class="radio-inline" role="radiogroup" aria-labelledby="nPolLabel">
-                  <label><input type="radio" name="nPolRadio" value="2" checked> Dual (2)</label>
-                  <label><input type="radio" name="nPolRadio" value="1"> Simple (1)</label>
+                  <label><input type="radio" name="nPolRadio" value="2" checked> <span data-i18n="polDual">Dual (2)</span></label>
+                  <label><input type="radio" name="nPolRadio" value="1"> <span data-i18n="polSingle">Simple (1)</span></label>
                 </div>
               </div>
             </fieldset>
 
             <fieldset class="param-group">
-              <legend>Atmósfera y objetivo</legend>
+              <legend data-i18n="legendAtm">Atmósfera y objetivo</legend>
               <div class="field-row">
-                <label for="inputElevation">Elevación <span class="field-unit">[°]</span></label>
+                <label for="inputElevation" data-i18n-html="lblElev">Elevación <span class="field-unit">[°]</span></label>
                 <input type="number" id="inputElevation" value="45" step="5" min="5" max="90">
               </div>
               <div class="field-row">
-                <label for="inputPwv">Vapor precipitable PWV <span class="field-unit">[mm]</span></label>
+                <label for="inputPwv" data-i18n-html="lblPwv">Vapor precipitable PWV <span class="field-unit">[mm]</span></label>
                 <input type="number" id="inputPwv" value="4" step="0.5" min="0">
               </div>
               <div class="field-row">
-                <label for="inputIntegration">Integración τ <span class="field-unit">[s]</span></label>
+                <label for="inputIntegration" data-i18n-html="lblInteg">Integración τ <span class="field-unit">[s]</span></label>
                 <input type="number" id="inputIntegration" value="3600" step="60" min="0.01">
               </div>
               <div class="field-row">
-                <label for="inputTargetFlux">Flujo objetivo S<sub>obj</sub> <span class="field-unit">[μJy]</span></label>
+                <label for="inputTargetFlux" data-i18n-html="lblTargetFlux">Flujo objetivo S<sub>obj</sub> <span class="field-unit">[μJy]</span></label>
                 <input type="number" id="inputTargetFlux" value="50" step="5" min="0.001">
               </div>
               <div class="field-row">
-                <label for="inputTargetSNR">SNR requerida <span class="field-unit">[σ]</span></label>
+                <label for="inputTargetSNR" data-i18n-html="lblTargetSNR">SNR requerida <span class="field-unit">[σ]</span></label>
                 <input type="number" id="inputTargetSNR" value="5" step="0.5" min="0.1">
               </div>
             </fieldset>
 
             <fieldset class="param-group">
-              <legend>Exportación</legend>
+              <legend data-i18n="legendExport">Exportación</legend>
               <div class="btn-row">
-                <button type="button" class="btn" id="exportCsvBtn">Descargar curva CSV</button>
-                <button type="button" class="btn" id="exportJsonBtn">Descargar JSON</button>
+                <button type="button" class="btn" id="exportCsvBtn" data-i18n="btnCsv">Descargar curva CSV</button>
+                <button type="button" class="btn" id="exportJsonBtn" data-i18n="btnJson">Descargar JSON</button>
               </div>
             </fieldset>
           </div>
@@ -170,80 +182,80 @@
 
             <figure class="plot-figure">
               <div class="plot-header">
-                <figcaption><strong>Fig. 1.</strong> Sensibilidad puntual ΔS frente al tiempo de integración τ (modelo ideal 1/√τ; mové el cursor sobre el área para leer valores).</figcaption>
+                <figcaption data-i18n-html="fig1Caption"><strong>Fig. 1.</strong> Sensibilidad puntual ΔS frente al tiempo de integración τ (modelo ideal 1/√τ; mové el cursor sobre el área para leer valores).</figcaption>
               </div>
               <canvas id="sensCanvas" class="plot-canvas" width="800" height="360"></canvas>
             </figure>
 
             <div class="table-block">
               <div class="table-caption-bar">
-                <span class="table-caption-title">Tabla 1. Métricas radiométricas y ópticas derivadas</span>
-                <span class="table-caption-tag">MODELO ANALÍTICO · λ = <span id="valLambda">—</span></span>
+                <span class="table-caption-title" data-i18n="tab1Title">Tabla 1. Métricas radiométricas y ópticas derivadas</span>
+                <span class="table-caption-tag"><span data-i18n="tab1Tag">MODELO ANALÍTICO</span> · λ = <span id="valLambda">—</span></span>
               </div>
               <div class="table-scroll">
                 <table class="data-table">
                   <thead>
                     <tr>
-                      <th>Magnitud</th>
-                      <th>Símbolo</th>
-                      <th class="col-num">Valor</th>
-                      <th>Definición / condición</th>
+                      <th data-i18n="thMag">Magnitud</th>
+                      <th data-i18n="thSym">Símbolo</th>
+                      <th class="col-num" data-i18n="thVal">Valor</th>
+                      <th data-i18n="thDef">Definición / condición</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr>
-                      <td>Densidad de flujo equivalente del sistema</td>
+                      <td data-i18n="rowSefdName">Densidad de flujo equivalente del sistema</td>
                       <td class="col-sym">SEFD</td>
                       <td class="col-num col-num-strong" id="valSefd">—</td>
-                      <td class="col-note">T<sub>sys</sub> / G (por antena)</td>
+                      <td class="col-note" data-i18n-html="rowSefdNote">T<sub>sys</sub> / G (por antena)</td>
                     </tr>
                     <tr>
-                      <td>Sensibilidad puntual (τ configurado)</td>
+                      <td data-i18n="rowSensCustomName">Sensibilidad puntual (τ configurado)</td>
                       <td class="col-sym">ΔS(τ)</td>
                       <td class="col-num col-num-strong" id="valSensCustom">—</td>
-                      <td class="col-note">1σ, ruido blanco ideal, η<sub>s</sub> = 1</td>
+                      <td class="col-note" data-i18n-html="rowSensCustomNote">1σ, ruido blanco ideal, η<sub>s</sub> = 1</td>
                     </tr>
                     <tr>
-                      <td>Sensibilidad puntual de referencia (1 h)</td>
+                      <td data-i18n="rowSens1hName">Sensibilidad puntual de referencia (1 h)</td>
                       <td class="col-sym">ΔS(1 h)</td>
                       <td class="col-num" id="valSens1h">—</td>
-                      <td class="col-note">Evaluada en τ = 3600 s</td>
+                      <td class="col-note" data-i18n="rowSens1hNote">Evaluada en τ = 3600 s</td>
                     </tr>
                     <tr>
-                      <td>Sensibilidad en temperatura</td>
+                      <td data-i18n="rowDeltaTName">Sensibilidad en temperatura</td>
                       <td class="col-sym">ΔT<sub>rms</sub></td>
                       <td class="col-num" id="valDeltaT">—</td>
                       <td class="col-note">T<sub>sys</sub> / √(Δν · τ · N<sub>p</sub>)</td>
                     </tr>
                     <tr>
-                      <td>Tiempo de integración para detección objetivo</td>
+                      <td data-i18n="rowTauReqName">Tiempo de integración para detección objetivo</td>
                       <td class="col-sym">τ<sub>req</sub></td>
                       <td class="col-num col-num-strong" id="valTargetTime">—</td>
-                      <td class="col-note">Para S<sub>obj</sub> y SNR configuradas</td>
+                      <td class="col-note" data-i18n-html="rowTauReqNote">Para S<sub>obj</sub> y SNR configuradas</td>
                     </tr>
                     <tr>
-                      <td>Área colectora efectiva total</td>
+                      <td data-i18n="rowAreaName">Área colectora efectiva total</td>
                       <td class="col-sym">A<sub>eff</sub></td>
                       <td class="col-num" id="valAreaEff">—</td>
                       <td class="col-note">N<sub>ant</sub> · η<sub>ap</sub> · η<sub>ruze</sub> · π(D/2)²</td>
                     </tr>
                     <tr>
-                      <td>Ganancia de antena individual</td>
+                      <td data-i18n="rowGainName">Ganancia de antena individual</td>
                       <td class="col-sym">G</td>
                       <td class="col-num" id="valGain">—</td>
                       <td class="col-note">A<sub>eff,1</sub> / (2 k<sub>B</sub>)</td>
                     </tr>
                     <tr>
-                      <td>Eficiencia de Ruze / eficiencia total</td>
+                      <td data-i18n="rowRuzeName">Eficiencia de Ruze / eficiencia total</td>
                       <td class="col-sym">η<sub>ruze</sub> / η<sub>tot</sub></td>
                       <td class="col-num" id="valRuzeEff">—</td>
-                      <td class="col-note">exp(−(4πε/λ)²) y η<sub>ap</sub>·η<sub>ruze</sub></td>
+                      <td class="col-note" data-i18n-html="rowRuzeNote">exp(−(4πε/λ)²) y η<sub>ap</sub>·η<sub>ruze</sub></td>
                     </tr>
                     <tr>
-                      <td>Ancho de haz (modelo de difracción)</td>
+                      <td data-i18n="rowHpbwName">Ancho de haz (modelo de difracción)</td>
                       <td class="col-sym">θ<sub>FWHM</sub></td>
                       <td class="col-num" id="valHpbw">—</td>
-                      <td class="col-note">1,22 λ/D (esperado, no medido)</td>
+                      <td class="col-note" data-i18n="rowHpbwNote">1,22 λ/D (esperado, no medido)</td>
                     </tr>
                   </tbody>
                 </table>
@@ -252,46 +264,46 @@
 
             <div class="table-block">
               <div class="table-caption-bar">
-                <span class="table-caption-title">Tabla 2. Presupuesto de temperatura de sistema (T<sub>sys</sub>)</span>
-                <span class="table-caption-tag">MODELO TROPOSFÉRICO SIMPLIFICADO</span>
+                <span class="table-caption-title" data-i18n-html="tab2Title">Tabla 2. Presupuesto de temperatura de sistema (T<sub>sys</sub>)</span>
+                <span class="table-caption-tag" data-i18n="tab2Tag">MODELO TROPOSFÉRICO SIMPLIFICADO</span>
               </div>
               <div class="table-scroll">
                 <table class="data-table">
                   <thead>
                     <tr>
-                      <th>Contribución</th>
-                      <th>Término</th>
-                      <th class="col-num">Temperatura</th>
-                      <th class="col-num">Participación</th>
+                      <th data-i18n="thContrib">Contribución</th>
+                      <th data-i18n="thTerm">Término</th>
+                      <th class="col-num" data-i18n="thTemp">Temperatura</th>
+                      <th class="col-num" data-i18n="thShare">Participación</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr>
-                      <td>Receptor (LNA + cadena RF)</td>
+                      <td data-i18n="rowTRec">Receptor (LNA + cadena RF)</td>
                       <td class="col-sym">T<sub>rec</sub></td>
                       <td class="col-num" id="valTRec">—</td>
                       <td class="col-num" id="pctTRec">—</td>
                     </tr>
                     <tr>
-                      <td>Spillover y lóbulos traseros</td>
+                      <td data-i18n="rowTSpill">Spillover y lóbulos traseros</td>
                       <td class="col-sym">T<sub>spill</sub></td>
                       <td class="col-num" id="valTSpill">—</td>
                       <td class="col-num" id="pctTSpill">—</td>
                     </tr>
                     <tr>
-                      <td>Emisión atmosférica</td>
+                      <td data-i18n="rowTAtm">Emisión atmosférica</td>
                       <td class="col-sym">T<sub>atm</sub></td>
                       <td class="col-num" id="valTAtm">—</td>
                       <td class="col-num" id="pctTAtm">—</td>
                     </tr>
                     <tr>
-                      <td>Fondo cósmico de microondas (atenuado)</td>
+                      <td data-i18n="rowTCmb">Fondo cósmico de microondas (atenuado)</td>
                       <td class="col-sym">T<sub>cmb</sub>·e<sup>−τ</sup></td>
                       <td class="col-num" id="valTCmb">—</td>
                       <td class="col-num" id="pctTCmb">—</td>
                     </tr>
                     <tr>
-                      <td>Sincrotrón galáctico (&lt; 10 GHz)</td>
+                      <td data-i18n="rowTGal">Sincrotrón galáctico (&lt; 10 GHz)</td>
                       <td class="col-sym">T<sub>gal</sub></td>
                       <td class="col-num" id="valTGal">—</td>
                       <td class="col-num" id="pctTGal">—</td>
@@ -299,22 +311,22 @@
                   </tbody>
                   <tfoot>
                     <tr>
-                      <td>Temperatura de sistema total</td>
+                      <td data-i18n="rowTSysTotal">Temperatura de sistema total</td>
                       <td class="col-sym">T<sub>sys</sub></td>
                       <td class="col-num col-num-strong" id="valTSys">—</td>
-                      <td class="col-num">100,0 %</td>
+                      <td class="col-num" id="pctTSysTotal">100,0 %</td>
                     </tr>
                   </tfoot>
                 </table>
               </div>
               <div class="tsys-substrip">
-                <span>Opacidad cenital τ<sub>0</sub>: <strong id="valTau0">—</strong></span>
-                <span>Masa de aire csc(el): <strong id="valAirmass">—</strong></span>
-                <span>Transmisión e<sup>−τ₀·csc(el)</sup>: <strong id="valTransAtm">—</strong></span>
+                <span><span data-i18n-html="subTau0">Opacidad cenital τ<sub>0</sub>:</span> <strong id="valTau0">—</strong></span>
+                <span><span data-i18n="subAirmass">Masa de aire csc(el):</span> <strong id="valAirmass">—</strong></span>
+                <span><span data-i18n-html="subTrans">Transmisión e<sup>−τ₀·csc(el)</sup>:</span> <strong id="valTransAtm">—</strong></span>
               </div>
             </div>
 
-            <p class="editorial-note">
+            <p class="editorial-note" data-i18n-html="editorialNote">
               <strong>Separación entre modelo y medición:</strong> esta hoja calcula valores <em>esperados</em> a partir de parámetros nominales e hipótesis ideales (sin deriva 1/f ni RFI). Para caracterizar un instrumento real con factor Y (Monte Carlo), cascada de Friis, varianza de Allan, ENBW y ajuste de haz en drift-scan, usá el paquete Python <code>radio-telescope-benchmark</code> (ver §4).
             </p>
           </div>
@@ -324,13 +336,13 @@
 
       <!-- Sección 2: SEFD y Ruze vs Frecuencia -->
       <section class="doc-section" id="sec-frecuencia">
-        <h2 class="section-heading"><span class="section-num">2.</span>SEFD y eficiencia de Ruze en función de la frecuencia</h2>
-        <p class="section-lead">
+        <h2 class="section-heading" data-i18n-html="sec2Heading"><span class="section-num">2.</span>SEFD y eficiencia de Ruze en función de la frecuencia</h2>
+        <p class="section-lead" data-i18n-html="sec2Lead">
           Al aumentar la frecuencia, los errores de superficie del reflector (ε RMS) reducen la eficiencia de fase según η<sub>ruze</sub> = exp(−(4πε/λ)²), elevando el SEFD. Las bandas sombreadas indican las resonancias troposféricas modeladas de H<sub>2</sub>O (22,2 GHz) y O<sub>2</sub> (60 GHz); el modelo simplificado no incluye líneas superiores como 118,7 GHz (O<sub>2</sub>) ni 183,3 GHz (H<sub>2</sub>O).
         </p>
         <figure class="plot-figure">
           <div class="plot-header">
-            <figcaption><strong>Fig. 2.</strong> SEFD por antena (eje izquierdo, log) y eficiencia total η<sub>ap</sub>·η<sub>ruze</sub> (eje derecho, lineal) entre 0,1 y 300 GHz para la geometría, elevación y PWV activas.</figcaption>
+            <figcaption data-i18n-html="fig2Caption"><strong>Fig. 2.</strong> SEFD por antena (eje izquierdo, log) y eficiencia total η<sub>ap</sub>·η<sub>ruze</sub> (eje derecho, lineal) entre 0,1 y 300 GHz para la geometría, elevación y PWV activas.</figcaption>
           </div>
           <canvas id="spectraCanvas" class="plot-canvas plot-canvas-tall" width="1100" height="380"></canvas>
         </figure>
@@ -338,8 +350,8 @@
 
       <!-- Sección 3: Catálogo comparativo -->
       <section class="doc-section" id="sec-catalogo">
-        <h2 class="section-heading"><span class="section-num">3.</span>Catálogo comparativo de observatorios de referencia</h2>
-        <p class="section-lead">
+        <h2 class="section-heading" data-i18n-html="sec3Heading"><span class="section-num">3.</span>Catálogo comparativo de observatorios de referencia</h2>
+        <p class="section-lead" data-i18n="sec3Lead">
           Configuraciones nominales evaluadas con el mismo modelo radiométrico (τ = 1 h, 1σ). Hacé clic en cualquier fila para cargar esos parámetros en la calculadora de la sección 1.
         </p>
 
@@ -348,11 +360,11 @@
             <table class="data-table catalog-table">
               <thead>
                 <tr>
-                  <th>Observatorio (preset nominal)</th>
-                  <th class="col-num">Antenas</th>
+                  <th data-i18n="catThObs">Observatorio (preset nominal)</th>
+                  <th class="col-num" data-i18n="catThAnt">Antenas</th>
                   <th class="col-num">ν [GHz]</th>
                   <th class="col-num">Δν [MHz]</th>
-                  <th class="col-num">A<sub>eff</sub> total [m²]</th>
+                  <th class="col-num" data-i18n-html="catThArea">A<sub>eff</sub> total [m²]</th>
                   <th class="col-num">T<sub>sys</sub> [K]</th>
                   <th class="col-num">SEFD [Jy]</th>
                   <th class="col-num">ΔS (1 h)</th>
@@ -365,10 +377,10 @@
 
         <figure class="plot-figure">
           <div class="plot-header">
-            <figcaption><strong>Fig. 3.</strong> Comparativa de área colectora efectiva total A<sub>eff</sub> a frecuencia nominal.</figcaption>
-            <div class="scale-toggle" role="radiogroup" aria-label="Escala del gráfico comparativo">
-              <label><input type="radio" name="compareScale" value="log" checked> Escala logarítmica</label>
-              <label><input type="radio" name="compareScale" value="linear"> Escala lineal</label>
+            <figcaption data-i18n-html="fig3Caption"><strong>Fig. 3.</strong> Comparativa de área colectora efectiva total A<sub>eff</sub> a frecuencia nominal.</figcaption>
+            <div class="scale-toggle" role="radiogroup" aria-label="Escala del gráfico comparativo" data-i18n-aria="scaleAria">
+              <label><input type="radio" name="compareScale" value="log" checked> <span data-i18n="scaleLog">Escala logarítmica</span></label>
+              <label><input type="radio" name="compareScale" value="linear"> <span data-i18n="scaleLin">Escala lineal</span></label>
             </div>
           </div>
           <canvas id="compareCanvas" class="plot-canvas plot-canvas-compare" width="1100" height="300"></canvas>
@@ -377,35 +389,35 @@
 
       <!-- Sección 4: Ecuaciones y CLI Python -->
       <section class="doc-section" id="sec-referencia">
-        <h2 class="section-heading"><span class="section-num">4.</span>Ecuaciones, supuestos y paquete Python (<code>rtb</code>)</h2>
+        <h2 class="section-heading" data-i18n-html="sec4Heading"><span class="section-num">4.</span>Ecuaciones, supuestos y paquete Python (<code>rtb</code>)</h2>
         <div class="ref-prose">
-          <h3>4.1 Ecuación del radiómetro ideal</h3>
-          <p>
+          <h3 data-i18n="ref41Title">4.1 Ecuación del radiómetro ideal</h3>
+          <p data-i18n-html="ref41Body">
             Bajo ruido térmico gaussiano blanco y sin derivas instrumentales de ganancia, la desviación estándar mínima en temperatura de antena para un ancho de banda equivalente Δν, tiempo de integración τ y N<sub>p</sub> polarizaciones independientes (1 o 2) es:
           </p>
           <div class="eq-block">ΔT<sub>rms</sub> = T<sub>sys</sub> / √(Δν · τ · N<sub>p</sub>)   [K]</div>
 
-          <h3>4.2 Ganancia de antena, SEFD y Ley de Ruze</h3>
-          <p>
+          <h3 data-i18n="ref42Title">4.2 Ganancia de antena, SEFD y Ley de Ruze</h3>
+          <p data-i18n-html="ref42Body">
             Con k<sub>B</sub> = 1,380649 × 10<sup>−23</sup> J/K (equivalente a 1380,649 Jy·m²/K) y eficiencia superficial de Ruze para una desviación cuadrática media ε del reflector:
           </p>
           <div class="eq-block">η<sub>ruze</sub> = exp(−(4π ε / λ)²)   |   A<sub>eff,1</sub> = η<sub>ap</sub> · η<sub>ruze</sub> · π(D/2)²<br>G = A<sub>eff,1</sub> / (2 k<sub>B</sub>)   [K/Jy]   |   SEFD = T<sub>sys</sub> / G   [Jy]</div>
 
-          <h3>4.3 Sensibilidad a fuentes puntuales</h3>
-          <p>
+          <h3 data-i18n="ref43Title">4.3 Sensibilidad a fuentes puntuales</h3>
+          <p data-i18n-html="ref43Body">
             Asumiendo eficiencia de sistema/correlador η<sub>s</sub> = 1 y ponderación natural en arreglos de N<sub>ant</sub> antenas idénticas (N<sub>ant</sub>(N<sub>ant</sub> − 1)/2 líneas de base):
           </p>
-          <div class="eq-block">Plato único (N<sub>ant</sub> = 1):    ΔS<sub>rms</sub> = SEFD / √(Δν · τ · N<sub>p</sub>)<br>Arreglo (N<sub>ant</sub> ≥ 2):        ΔS<sub>rms</sub> = SEFD / √(N<sub>ant</sub>(N<sub>ant</sub> − 1) · Δν · τ · N<sub>p</sub>)</div>
+          <div class="eq-block" data-i18n-html="ref43Eq">Plato único (N<sub>ant</sub> = 1):    ΔS<sub>rms</sub> = SEFD / √(Δν · τ · N<sub>p</sub>)<br>Arreglo (N<sub>ant</sub> ≥ 2):        ΔS<sub>rms</sub> = SEFD / √(N<sub>ant</sub>(N<sub>ant</sub> − 1) · Δν · τ · N<sub>p</sub>)</div>
 
-          <h3>4.4 Supuestos y límites del modelo web</h3>
+          <h3 data-i18n="ref44Title">4.4 Supuestos y límites del modelo web</h3>
           <ul>
-            <li>El ancho de haz <code>1,22 λ/D</code> corresponde a difracción ideal de apertura circular uniformemente iluminada; el haz real depende del taper de iluminación del alimentador y debe medirse por drift-scan.</li>
-            <li>La ecuación radiométrica ideal supone ruido blanco puro; en receptores reales la ganancia deriva (ruido 1/f) y existe un tiempo máximo útil de integración caracterizable mediante varianza de Allan.</li>
-            <li>La opacidad cenital τ<sub>0</sub> usa una aproximación empírica continua más resonancias a 22,2 GHz (H<sub>2</sub>O) y 60 GHz (O<sub>2</sub>), con temperatura física troposférica media de 275 K.</li>
+            <li data-i18n-html="ref44Li1">El ancho de haz <code>1,22 λ/D</code> corresponde a difracción ideal de apertura circular uniformemente iluminada; el haz real depende del taper de iluminación del alimentador y debe medirse por drift-scan.</li>
+            <li data-i18n="ref44Li2">La ecuación radiométrica ideal supone ruido blanco puro; en receptores reales la ganancia deriva (ruido 1/f) y existe un tiempo máximo útil de integración caracterizable mediante varianza de Allan.</li>
+            <li data-i18n-html="ref44Li3">La opacidad cenital τ<sub>0</sub> usa una aproximación empírica continua más resonancias a 22,2 GHz (H<sub>2</sub>O) y 60 GHz (O<sub>2</sub>), con temperatura física troposférica media de 275 K.</li>
           </ul>
 
-          <h3>4.5 Paquete Python y CLI local</h3>
-          <p>
+          <h3 data-i18n="ref45Title">4.5 Paquete Python y CLI local</h3>
+          <p data-i18n="ref45Body">
             El repositorio incluye además una librería Python con propagación Monte Carlo para factor Y, cascada de ruido de Friis, cálculo de ENBW por ventana, varianza de Allan, linealidad/clipping de ADC y ajuste gaussiano de haz:
           </p>
           <pre class="code-block">git clone https://github.com/lorenhey/radio-telescope-benchmark.git
@@ -420,11 +432,11 @@ pytest</pre>
 
     <footer class="doc-footer">
       <div>
-        <p><strong>Radio Telescope Benchmark</strong> (v2.0.0) — Código, documentación y web estática originales dedicados al dominio público bajo <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0 1.0 Universal</a> (<a href="https://github.com/lorenhey/radio-telescope-benchmark/blob/main/LICENSE" target="_blank" rel="noopener">LICENSE</a>).</p>
-        <p>Las dependencias externas del paquete Python (NumPy, SciPy, Astropy, Pydantic, etc.) conservan sus respectivas licencias originales.</p>
+        <p data-i18n-html="footerLine1"><strong>Radio Telescope Benchmark</strong> (v0.7.2) — Código, documentación y web estática originales dedicados al dominio público bajo <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0 1.0 Universal</a> (<a href="https://github.com/lorenhey/radio-telescope-benchmark/blob/main/LICENSE" target="_blank" rel="noopener">LICENSE</a>).</p>
+        <p data-i18n="footerLine2">Las dependencias externas del paquete Python (NumPy, SciPy, Astropy, Pydantic, etc.) conservan sus respectivas licencias originales.</p>
       </div>
       <div>
-        <a href="https://github.com/lorenhey/radio-telescope-benchmark" target="_blank" rel="noopener">Repositorio en GitHub</a>
+        <a href="https://github.com/lorenhey/radio-telescope-benchmark" target="_blank" rel="noopener" data-i18n="footerRepoLink">Repositorio en GitHub</a>
       </div>
     </footer>
 
