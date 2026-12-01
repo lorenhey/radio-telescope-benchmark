@@ -1,9 +1,67 @@
 /**
- * Radio Telescope Benchmark - High-Precision Canvas Visualizations
+ * Radio Telescope Benchmark - Archival Drafting Canvas 2D Plotter
  */
 
 (function (window) {
   'use strict';
+
+  const THEME = {
+    bg: '#fcfbf7',
+    plotBg: '#ffffff',
+    grid: '#e3ddd0',
+    axis: '#524d43',
+    ink: '#1c1b18',
+    muted: '#5d584e',
+    burgundy: '#7c2424',
+    prussian: '#1e4568',
+    ochre: '#8a4f0e',
+    ochreBand: 'rgba(154, 91, 19, 0.11)',
+    barMuted: '#cfc8b8',
+    barBorder: '#9b9382',
+    tooltipBg: '#fcfbf7',
+    fontMono: '"Liberation Mono", "DejaVu Sans Mono", Consolas, "Courier New", monospace',
+    fontSerif: 'Georgia, Cambria, "Times New Roman", serif'
+  };
+
+  const SUP_DIGITS = { '-': '⁻', '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹' };
+  function toSup(n) {
+    return String(n).split('').map(c => SUP_DIGITS[c] || c).join('');
+  }
+
+  function commaNum(str) {
+    return String(str).replace('.', ',');
+  }
+
+  function formatFluxUJy(valUJy) {
+    if (!isFinite(valUJy) || valUJy <= 0) return '—';
+    if (valUJy >= 1e6) return `${commaNum((valUJy / 1e6).toPrecision(3))} Jy`;
+    if (valUJy >= 1e3) return `${commaNum((valUJy / 1e3).toPrecision(3))} mJy`;
+    if (valUJy >= 1) return `${commaNum(valUJy.toFixed(1))} μJy`;
+    return `${commaNum(valUJy.toPrecision(3))} μJy`;
+  }
+
+  function formatDecadeFlux(exp) {
+    const valUJy = Math.pow(10, exp);
+    if (exp >= 9) return `10${toSup(exp - 6)} Jy`;
+    if (exp >= 6) return `${valUJy / 1e6} Jy`;
+    if (exp >= 3) return `${valUJy / 1e3} mJy`;
+    if (exp >= 0) return `${valUJy} μJy`;
+    return `${commaNum(valUJy.toFixed(Math.abs(exp)))} μJy`;
+  }
+
+  function formatDecadeJy(exp) {
+    if (exp >= 6) return `10${toSup(exp)} Jy`;
+    if (exp >= 4) return `${Math.pow(10, exp - 3)} kJy`;
+    if (exp >= 0) return `${Math.pow(10, exp)} Jy`;
+    return `${commaNum(Math.pow(10, exp).toFixed(Math.abs(exp)))} Jy`;
+  }
+
+  function formatTimeShort(sec) {
+    if (sec < 1) return `${commaNum(sec.toFixed(2))} s`;
+    if (sec < 60) return `${commaNum(sec.toFixed(1))} s`;
+    if (sec < 3600) return `${commaNum((sec / 60).toFixed(1))} min`;
+    return `${commaNum((sec / 3600).toFixed(2))} h`;
+  }
 
   class RadiometerPlotter {
     constructor(sensCanvasId, spectraCanvasId, compareCanvasId) {
@@ -16,7 +74,8 @@
       this.compareCanvas = document.getElementById(compareCanvasId);
       this.compareCtx = this.compareCanvas ? this.compareCanvas.getContext('2d') : null;
 
-      this.cursor = null;
+      this.sensCursor = null;
+      this.spectraCursor = null;
       this._initEvents();
     }
 
@@ -24,12 +83,24 @@
       if (this.sensCanvas) {
         this.sensCanvas.addEventListener('mousemove', (e) => {
           const rect = this.sensCanvas.getBoundingClientRect();
-          this.cursor = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+          this.sensCursor = { x: e.clientX - rect.left, y: e.clientY - rect.top };
           if (this.lastSensData) this.renderSensitivityVsTime(this.lastSensData);
         });
         this.sensCanvas.addEventListener('mouseleave', () => {
-          this.cursor = null;
+          this.sensCursor = null;
           if (this.lastSensData) this.renderSensitivityVsTime(this.lastSensData);
+        });
+      }
+
+      if (this.spectraCanvas) {
+        this.spectraCanvas.addEventListener('mousemove', (e) => {
+          const rect = this.spectraCanvas.getBoundingClientRect();
+          this.spectraCursor = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+          if (this.lastSpectraData) this.renderSpectraVsFrequency(this.lastSpectraData);
+        });
+        this.spectraCanvas.addEventListener('mouseleave', () => {
+          this.spectraCursor = null;
+          if (this.lastSpectraData) this.renderSpectraVsFrequency(this.lastSpectraData);
         });
       }
     }
@@ -37,19 +108,41 @@
     _setupHiDPI(canvas, ctx) {
       const dpr = window.devicePixelRatio || 1;
       const rect = canvas.getBoundingClientRect();
-      const displayWidth = Math.floor(rect.width);
-      const displayHeight = Math.floor(rect.height);
+      const displayWidth = Math.max(300, Math.floor(rect.width));
+      const displayHeight = Math.max(200, Math.floor(rect.height));
 
-      if (canvas.width !== displayWidth * dpr || canvas.height !== displayHeight * dpr) {
-        canvas.width = displayWidth * dpr;
-        canvas.height = displayHeight * dpr;
+      if (canvas.width !== Math.floor(displayWidth * dpr) || canvas.height !== Math.floor(displayHeight * dpr)) {
+        canvas.width = Math.floor(displayWidth * dpr);
+        canvas.height = Math.floor(displayHeight * dpr);
       }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       return { width: displayWidth, height: displayHeight };
     }
 
+    _drawEmptyState(ctx, width, height, message) {
+      ctx.fillStyle = THEME.bg;
+      ctx.fillRect(0, 0, width, height);
+      ctx.fillStyle = THEME.muted;
+      ctx.font = `13px ${THEME.fontSerif}`;
+      ctx.textAlign = 'center';
+      ctx.fillText(message, width / 2, height / 2);
+    }
+
+    _drawLabelWithBackdrop(ctx, text, x, y, align, color) {
+      ctx.save();
+      ctx.font = `11px ${THEME.fontMono}`;
+      const w = ctx.measureText(text).width;
+      const bx = align === 'right' ? x - w - 4 : align === 'center' ? x - w / 2 - 4 : x - 4;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+      ctx.fillRect(bx, y - 11, w + 8, 14);
+      ctx.fillStyle = color;
+      ctx.textAlign = align;
+      ctx.fillText(text, x, y);
+      ctx.restore();
+    }
+
     /**
-     * Renders Sensitivity Delta_S vs Integration Time tau on a log-log scale.
+     * Fig 1: Point-source sensitivity Delta_S vs Integration Time tau (log-log).
      */
     renderSensitivityVsTime(data) {
       if (!this.sensCanvas || !this.sensCtx) return;
@@ -57,17 +150,20 @@
       const { width, height } = this._setupHiDPI(this.sensCanvas, this.sensCtx);
       const ctx = this.sensCtx;
 
-      // Dark background
-      ctx.fillStyle = '#080d1a';
+      if (!data || !data.times || data.times.length < 2) {
+        this._drawEmptyState(ctx, width, height, 'Parámetros insuficientes o fuera de dominio para calcular la curva.');
+        return;
+      }
+
+      const { times, sensitivities, targetFluxUJy, currentTauS, currentSensUJy } = data;
+
+      ctx.fillStyle = THEME.bg;
       ctx.fillRect(0, 0, width, height);
 
-      const { times, sensitivities, targetFluxUJy, currentTauS } = data;
-      if (!times || times.length < 2) return;
-
-      const padLeft = 70;
-      const padRight = 30;
-      const padTop = 30;
-      const padBottom = 50;
+      const padLeft = 80;
+      const padRight = 24;
+      const padTop = 20;
+      const padBottom = 54;
 
       const pLeft = padLeft;
       const pRight = width - padRight;
@@ -76,84 +172,99 @@
       const pW = pRight - pLeft;
       const pH = pBottom - pTop;
 
+      ctx.fillStyle = THEME.plotBg;
+      ctx.fillRect(pLeft, pTop, pW, pH);
+
       const minLogT = Math.log10(times[0]);
       const maxLogT = Math.log10(times[times.length - 1]);
 
       let minLogS = Math.log10(Math.min(...sensitivities));
       let maxLogS = Math.log10(Math.max(...sensitivities));
       if (targetFluxUJy && targetFluxUJy > 0) {
-        minLogS = Math.min(minLogS, Math.log10(targetFluxUJy) - 0.3);
-        maxLogS = Math.max(maxLogS, Math.log10(targetFluxUJy) + 0.3);
+        const logTarget = Math.log10(targetFluxUJy);
+        if (Math.abs(logTarget - (minLogS + maxLogS) / 2) < 4) {
+          minLogS = Math.min(minLogS, logTarget - 0.35);
+          maxLogS = Math.max(maxLogS, logTarget + 0.35);
+        }
       }
       minLogS = Math.floor(minLogS);
       maxLogS = Math.ceil(maxLogS);
+      if (maxLogS <= minLogS) maxLogS = minLogS + 1;
 
       const scaleX = (tau) => pLeft + ((Math.log10(tau) - minLogT) / (maxLogT - minLogT)) * pW;
       const scaleY = (sens) => pBottom - ((Math.log10(sens) - minLogS) / (maxLogS - minLogS)) * pH;
 
-      // Draw Grid & Decades
-      ctx.strokeStyle = 'rgba(51, 65, 85, 0.45)';
+      // Grid & ticks
+      ctx.strokeStyle = THEME.grid;
       ctx.lineWidth = 1;
-      ctx.font = '10px "JetBrains Mono", monospace';
-      ctx.fillStyle = '#94a3b8';
+      ctx.font = `11px ${THEME.fontMono}`;
+      ctx.fillStyle = THEME.muted;
 
-      // X decades (1s, 10s, 100s, 1h, 10h...)
       const xLabels = [
-        { t: 0.1, label: '0.1s' },
-        { t: 1.0, label: '1s' },
-        { t: 10.0, label: '10s' },
-        { t: 60.0, label: '1m' },
-        { t: 600.0, label: '10m' },
-        { t: 3600.0, label: '1h' },
-        { t: 28800.0, label: '8h' },
-        { t: 86400.0, label: '24h' }
+        { t: 0.1, label: '0,1 s' },
+        { t: 1.0, label: '1 s' },
+        { t: 10.0, label: '10 s' },
+        { t: 60.0, label: '1 min' },
+        { t: 600.0, label: '10 min' },
+        { t: 3600.0, label: '1 h' },
+        { t: 28800.0, label: '8 h' },
+        { t: 86400.0, label: '24 h' }
       ];
 
-      xLabels.forEach(pt => {
+      xLabels.forEach((pt, idx) => {
         if (pt.t >= times[0] && pt.t <= times[times.length - 1]) {
-          const px = scaleX(pt.t);
+          const px = Math.round(scaleX(pt.t)) + 0.5;
           ctx.beginPath();
-          ctx.moveTo(px, pTop); ctx.lineTo(px, pBottom);
+          ctx.moveTo(px, pTop);
+          ctx.lineTo(px, pBottom);
           ctx.stroke();
-          ctx.textAlign = 'center';
-          ctx.fillText(pt.label, px, pBottom + 18);
+
+          ctx.textAlign = idx === 0 ? 'left' : idx === xLabels.length - 1 ? 'right' : 'center';
+          ctx.fillText(pt.label, px, pBottom + 19);
         }
       });
 
-      // Y decades
-      for (let exp = minLogS; exp <= maxLogS; exp++) {
+      const ySpan = maxLogS - minLogS;
+      const yStep = ySpan > 7 ? 2 : 1;
+      for (let exp = minLogS; exp <= maxLogS; exp += yStep) {
         const val = Math.pow(10, exp);
-        const py = scaleY(val);
+        const py = Math.round(scaleY(val)) + 0.5;
         ctx.beginPath();
-        ctx.moveTo(pLeft, py); ctx.lineTo(pRight, py);
+        ctx.moveTo(pLeft, py);
+        ctx.lineTo(pRight, py);
         ctx.stroke();
 
         ctx.textAlign = 'right';
-        let lbl = `${val} μJy`;
-        if (val >= 1e6) lbl = `${val / 1e6} Jy`;
-        else if (val >= 1e3) lbl = `${val / 1e3} mJy`;
-        ctx.fillText(lbl, pLeft - 8, py + 4);
+        ctx.fillText(formatDecadeFlux(exp), pLeft - 9, py + 4);
       }
 
-      // Target flux threshold line (dashed amber)
+      // Clipped curves
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(pLeft, pTop, pW, pH);
+      ctx.clip();
+
+      // Target flux dashed line
       if (targetFluxUJy && targetFluxUJy > 0) {
         const tY = scaleY(targetFluxUJy);
-        ctx.strokeStyle = '#f59e0b';
-        ctx.lineWidth = 1.6;
-        ctx.setLineDash([5, 4]);
-        ctx.beginPath();
-        ctx.moveTo(pLeft, tY); ctx.lineTo(pRight, tY);
-        ctx.stroke();
-        ctx.setLineDash([]);
+        if (tY >= pTop && tY <= pBottom) {
+          ctx.strokeStyle = THEME.ochre;
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([6, 4]);
+          ctx.beginPath();
+          ctx.moveTo(pLeft, tY);
+          ctx.lineTo(pRight, tY);
+          ctx.stroke();
+          ctx.setLineDash([]);
 
-        ctx.fillStyle = '#f59e0b';
-        ctx.textAlign = 'right';
-        ctx.fillText(`Flujo Objetivo: ${targetFluxUJy < 1000 ? targetFluxUJy.toFixed(1) + ' μJy' : (targetFluxUJy / 1e3).toFixed(2) + ' mJy'}`, pRight - 10, tY - 6);
+          const labelY = tY - 7 < pTop + 16 ? tY + 15 : tY - 7;
+          this._drawLabelWithBackdrop(ctx, `Objetivo: ${formatFluxUJy(targetFluxUJy)}`, pRight - 8, labelY, 'right', THEME.ochre);
+        }
       }
 
-      // Radiometer sensitivity curve: S ~ 1 / sqrt(tau)
-      ctx.strokeStyle = '#38bdf8';
-      ctx.lineWidth = 2.4;
+      // Radiometer curve (burgundy)
+      ctx.strokeStyle = THEME.burgundy;
+      ctx.lineWidth = 2.2;
       ctx.beginPath();
       for (let i = 0; i < times.length; i++) {
         const px = scaleX(times[i]);
@@ -163,99 +274,142 @@
       }
       ctx.stroke();
 
-      // Current integration marker
-      if (currentTauS && currentTauS >= times[0] && currentTauS <= times[times.length - 1]) {
-        const curSens = sensitivities.find((_, idx) => times[idx] >= currentTauS) || sensitivities[0];
+      // Active tau marker (label placed cleanly in the open quadrant off the -0.5 slope)
+      if (currentTauS && currentTauS >= times[0] && currentTauS <= times[times.length - 1] && currentSensUJy > 0) {
         const mX = scaleX(currentTauS);
-        const mY = scaleY(curSens);
+        const mY = scaleY(currentSensUJy);
 
-        ctx.fillStyle = '#10b981';
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 2;
+        ctx.strokeStyle = THEME.prussian;
+        ctx.lineWidth = 1;
+        ctx.setLineDash([2, 3]);
         ctx.beginPath();
-        ctx.arc(mX, mY, 6, 0, 2 * Math.PI);
-        ctx.fill();
-        ctx.stroke();
-      }
-
-      // Axis labels
-      ctx.fillStyle = '#cbd5e1';
-      ctx.font = '12px "Inter", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('Tiempo de Integración τ [segundos / horas] (Escala Logarítmica)', pLeft + pW / 2, pBottom + 38);
-
-      ctx.save();
-      ctx.translate(pLeft - 50, pTop + pH / 2);
-      ctx.rotate(-Math.PI / 2);
-      ctx.fillText('Sensibilidad a Fuente Puntual ΔS [μJy]', 0, 0);
-      ctx.restore();
-
-      // Interactive Cursor Tooltip
-      if (this.cursor && this.cursor.x >= pLeft && this.cursor.x <= pRight && this.cursor.y >= pTop && this.cursor.y <= pBottom) {
-        const fracX = (this.cursor.x - pLeft) / pW;
-        const curLogT = minLogT + fracX * (maxLogT - minLogT);
-        const curTau = Math.pow(10, curLogT);
-
-        // Interpolate sensitivity
-        const curSens = data.sensitivities[Math.min(data.sensitivities.length - 1, Math.floor(fracX * data.sensitivities.length))];
-        const curPy = scaleY(curSens);
-
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
-        ctx.setLineDash([2, 2]);
-        ctx.beginPath();
-        ctx.moveTo(this.cursor.x, pTop); ctx.lineTo(this.cursor.x, pBottom);
-        ctx.moveTo(pLeft, curPy); ctx.lineTo(pRight, curPy);
+        ctx.moveTo(mX, mY);
+        ctx.lineTo(mX, pBottom);
+        ctx.moveTo(pLeft, mY);
+        ctx.lineTo(mX, mY);
         ctx.stroke();
         ctx.setLineDash([]);
 
-        ctx.fillStyle = '#38bdf8';
+        ctx.fillStyle = THEME.prussian;
+        ctx.strokeStyle = THEME.plotBg;
+        ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.arc(this.cursor.x, curPy, 5, 0, 2 * Math.PI);
-        ctx.fill();
-
-        // Box
-        const tText = `τ: ${curTau < 60 ? curTau.toFixed(1) + ' s' : (curTau / 3600).toFixed(2) + ' h'}`;
-        const sText = `ΔS: ${curSens < 1000 ? curSens.toFixed(2) + ' μJy' : (curSens / 1e3).toFixed(3) + ' mJy'}`;
-        ctx.font = '11px monospace';
-        const boxW = Math.max(ctx.measureText(tText).width, ctx.measureText(sText).width) + 16;
-        let boxX = this.cursor.x + 10;
-        let boxY = curPy - 35;
-        if (boxX + boxW > pRight) boxX = this.cursor.x - boxW - 10;
-        if (boxY < pTop) boxY = pTop + 10;
-
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
-        ctx.strokeStyle = '#38bdf8';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.roundRect(boxX, boxY, boxW, 40, 4);
+        ctx.arc(mX, mY, 5, 0, 2 * Math.PI);
         ctx.fill();
         ctx.stroke();
 
-        ctx.fillStyle = '#ffffff';
+        // Curve slopes top-left -> bottom-right, so below-left or above-right is always free
+        const nearRight = mX > pLeft + pW * 0.58;
+        const align = nearRight ? 'right' : 'left';
+        const tx = nearRight ? mX - 10 : mX + 10;
+        const ty = nearRight
+          ? (mY + 20 > pBottom - 8 ? mY - 12 : mY + 20)
+          : (mY - 10 < pTop + 16 ? mY + 18 : mY - 10);
+
+        this._drawLabelWithBackdrop(
+          ctx,
+          `τ=${formatTimeShort(currentTauS)}, ΔS=${formatFluxUJy(currentSensUJy)}`,
+          tx,
+          ty,
+          align,
+          THEME.prussian
+        );
+      }
+
+      ctx.restore();
+
+      // Axis frame
+      ctx.strokeStyle = THEME.axis;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(pLeft + 0.5, pTop + 0.5, pW, pH);
+
+      // Axis titles
+      ctx.fillStyle = THEME.ink;
+      ctx.font = `12px ${THEME.fontSerif}`;
+      ctx.textAlign = 'center';
+      ctx.fillText('Tiempo de integración τ (escala logarítmica)', pLeft + pW / 2, pBottom + 41);
+
+      ctx.save();
+      ctx.translate(18, pTop + pH / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText('Sensibilidad puntual ΔS (1σ)', 0, 0);
+      ctx.restore();
+
+      // Hover readout
+      if (this.sensCursor &&
+          this.sensCursor.x >= pLeft && this.sensCursor.x <= pRight &&
+          this.sensCursor.y >= pTop && this.sensCursor.y <= pBottom) {
+        const fracX = (this.sensCursor.x - pLeft) / pW;
+        const curLogT = minLogT + fracX * (maxLogT - minLogT);
+        const curTau = Math.pow(10, curLogT);
+
+        const refTau = times[0];
+        const refSens = sensitivities[0];
+        const curSens = refSens * Math.sqrt(refTau / curTau);
+        const curPy = Math.max(pTop, Math.min(pBottom, scaleY(curSens)));
+
+        ctx.strokeStyle = 'rgba(28, 27, 24, 0.35)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([2, 2]);
+        ctx.beginPath();
+        ctx.moveTo(this.sensCursor.x, pTop);
+        ctx.lineTo(this.sensCursor.x, pBottom);
+        ctx.moveTo(pLeft, curPy);
+        ctx.lineTo(pRight, curPy);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = THEME.burgundy;
+        ctx.beginPath();
+        ctx.arc(this.sensCursor.x, curPy, 4, 0, 2 * Math.PI);
+        ctx.fill();
+
+        const tText = `τ  = ${formatTimeShort(curTau)}`;
+        const sText = `ΔS = ${formatFluxUJy(curSens)}`;
+        ctx.font = `11px ${THEME.fontMono}`;
+        const boxW = Math.max(ctx.measureText(tText).width, ctx.measureText(sText).width) + 18;
+        const boxH = 38;
+        let boxX = this.sensCursor.x + 12;
+        let boxY = curPy - 44;
+        if (boxX + boxW > pRight - 4) boxX = this.sensCursor.x - boxW - 12;
+        if (boxY < pTop + 4) boxY = curPy + 12;
+
+        ctx.fillStyle = THEME.tooltipBg;
+        ctx.strokeStyle = THEME.axis;
+        ctx.lineWidth = 1;
+        ctx.fillRect(boxX, boxY, boxW, boxH);
+        ctx.strokeRect(boxX + 0.5, boxY + 0.5, boxW, boxH);
+
+        ctx.fillStyle = THEME.ink;
         ctx.textAlign = 'left';
-        ctx.fillText(tText, boxX + 8, boxY + 16);
-        ctx.fillText(sText, boxX + 8, boxY + 32);
+        ctx.fillText(tText, boxX + 8, boxY + 15);
+        ctx.fillText(sText, boxX + 8, boxY + 30);
       }
     }
 
     /**
-     * Renders SEFD and Ruze Efficiency vs Frequency (0.1 GHz to 100 GHz).
+     * Fig 2: SEFD [Jy] (left log axis) and Total Aperture Efficiency [%] (right linear axis) vs Frequency.
      */
     renderSpectraVsFrequency(data) {
       if (!this.spectraCanvas || !this.spectraCtx) return;
+      this.lastSpectraData = data;
       const { width, height } = this._setupHiDPI(this.spectraCanvas, this.spectraCtx);
       const ctx = this.spectraCtx;
 
-      ctx.fillStyle = '#080d1a';
+      if (!data || !data.freqs || data.freqs.length < 2) {
+        this._drawEmptyState(ctx, width, height, 'Parámetros insuficientes para calcular la respuesta en frecuencia.');
+        return;
+      }
+
+      const { freqs, sefds, efficiencies, activeFreqGhz } = data;
+
+      ctx.fillStyle = THEME.bg;
       ctx.fillRect(0, 0, width, height);
 
-      const { freqs, sefds, efficiencies } = data;
-      if (!freqs || freqs.length < 2) return;
-
-      const padLeft = 70;
-      const padRight = 60;
-      const padTop = 30;
-      const padBottom = 50;
+      const padLeft = 80;
+      const padRight = 68;
+      const padTop = 24;
+      const padBottom = 52;
 
       const pLeft = padLeft;
       const pRight = width - padRight;
@@ -264,62 +418,114 @@
       const pW = pRight - pLeft;
       const pH = pBottom - pTop;
 
+      ctx.fillStyle = THEME.plotBg;
+      ctx.fillRect(pLeft, pTop, pW, pH);
+
       const minLogF = Math.log10(freqs[0]);
       const maxLogF = Math.log10(freqs[freqs.length - 1]);
 
-      let minLogSefd = Math.log10(Math.min(...sefds));
-      let maxLogSefd = Math.log10(Math.max(...sefds));
-      minLogSefd = Math.floor(minLogSefd);
-      maxLogSefd = Math.ceil(maxLogSefd);
+      const finiteSefds = sefds.filter(v => isFinite(v) && v > 0);
+      const minSefd = Math.min(...finiteSefds);
+      const maxSefdRaw = Math.max(...finiteSefds);
+      const minLogSefd = Math.floor(Math.log10(minSefd));
+      const maxLogSefd = Math.min(Math.ceil(Math.log10(maxSefdRaw)), minLogSefd + 5);
+      const effMaxLogSefd = Math.max(maxLogSefd, minLogSefd + 1);
 
       const scaleX = (f) => pLeft + ((Math.log10(f) - minLogF) / (maxLogF - minLogF)) * pW;
-      const scaleSefd = (sefd) => pBottom - ((Math.log10(Math.max(1, sefd)) - minLogSefd) / (maxLogSefd - minLogSefd)) * pH;
-      const scaleEff = (eff) => pBottom - (eff / 100.0) * pH;
+      const scaleSefd = (sefd) => pBottom - ((Math.log10(Math.max(1e-3, sefd)) - minLogSefd) / (effMaxLogSefd - minLogSefd)) * pH;
+      const scaleEff = (eff) => pBottom - (Math.max(0, Math.min(100, eff)) / 100.0) * pH;
 
-      // Draw Grid
-      ctx.strokeStyle = 'rgba(51, 65, 85, 0.45)';
+      // Grid lines
+      ctx.strokeStyle = THEME.grid;
       ctx.lineWidth = 1;
-      ctx.font = '10px "JetBrains Mono", monospace';
-      ctx.fillStyle = '#94a3b8';
+      ctx.font = `11px ${THEME.fontMono}`;
+      ctx.fillStyle = THEME.muted;
 
-      // X grid (0.1, 1, 10, 100 GHz)
-      [0.1, 0.5, 1.42, 5.0, 10.0, 22.2, 43.0, 86.0].forEach(f => {
-        const px = scaleX(f);
-        ctx.beginPath();
-        ctx.moveTo(px, pTop); ctx.lineTo(px, pBottom);
-        ctx.stroke();
-        ctx.textAlign = 'center';
-        ctx.fillText(`${f}G`, px, pBottom + 16);
+      const xTicks = [0.1, 0.3, 1, 3, 10, 30, 100, 300];
+      xTicks.forEach((f, idx) => {
+        if (f >= freqs[0] && f <= freqs[freqs.length - 1]) {
+          const px = Math.round(scaleX(f)) + 0.5;
+          ctx.beginPath();
+          ctx.moveTo(px, pTop);
+          ctx.lineTo(px, pBottom);
+          ctx.stroke();
+
+          ctx.textAlign = idx === 0 ? 'left' : idx === xTicks.length - 1 ? 'right' : 'center';
+          ctx.fillText(f < 1 ? commaNum(f) : String(f), px, pBottom + 18);
+        }
       });
 
-      // Y left (SEFD)
-      for (let exp = minLogSefd; exp <= maxLogSefd; exp++) {
+      // Left Y axis (SEFD decades)
+      for (let exp = minLogSefd; exp <= effMaxLogSefd; exp++) {
         const val = Math.pow(10, exp);
-        const py = scaleSefd(val);
+        const py = Math.round(scaleSefd(val)) + 0.5;
         ctx.beginPath();
-        ctx.moveTo(pLeft, py); ctx.lineTo(pRight, py);
+        ctx.moveTo(pLeft, py);
+        ctx.lineTo(pRight, py);
         ctx.stroke();
+
+        ctx.fillStyle = THEME.burgundy;
         ctx.textAlign = 'right';
-        ctx.fillText(`${val} Jy`, pLeft - 8, py + 4);
+        ctx.fillText(formatDecadeJy(exp), pLeft - 9, py + 4);
       }
 
-      // Atmospheric Water Vapor (22.2 GHz) and O2 (60 GHz) bands
-      const xH2O = scaleX(22.235);
-      const xO2 = scaleX(60.0);
+      // Right Y axis ticks (Efficiency 0..100%)
+      ctx.fillStyle = THEME.prussian;
+      ctx.textAlign = 'left';
+      [0, 25, 50, 75, 100].forEach(pct => {
+        const py = Math.round(scaleEff(pct)) + 0.5;
+        ctx.strokeStyle = THEME.prussian;
+        ctx.beginPath();
+        ctx.moveTo(pRight, py);
+        ctx.lineTo(pRight + 4, py);
+        ctx.stroke();
+        ctx.fillText(`${pct}%`, pRight + 8, py + 4);
+      });
 
-      ctx.fillStyle = 'rgba(239, 68, 68, 0.15)';
-      ctx.fillRect(xH2O - 10, pTop, 20, pH);
-      ctx.fillStyle = '#ef4444';
-      ctx.font = '9px monospace';
-      ctx.fillText('H₂O (22G)', xH2O, pTop + 14);
+      // Clipped data area
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(pLeft, pTop, pW, pH);
+      ctx.clip();
 
-      ctx.fillStyle = 'rgba(239, 68, 68, 0.15)';
-      ctx.fillRect(xO2 - 12, pTop, 24, pH);
-      ctx.fillText('O₂ (60G)', xO2, pTop + 14);
+      // Tropospheric bands
+      const bands = [
+        { fLow: 19.5, fHigh: 25.0, label: 'H₂O 22,2 GHz' },
+        { fLow: 53.0, fHigh: 67.0, label: 'O₂ 60 GHz' }
+      ];
+      bands.forEach(b => {
+        const x1 = scaleX(b.fLow);
+        const x2 = scaleX(b.fHigh);
+        ctx.fillStyle = THEME.ochreBand;
+        ctx.fillRect(x1, pTop, Math.max(8, x2 - x1), pH);
+        ctx.fillStyle = THEME.ochre;
+        ctx.font = `10px ${THEME.fontMono}`;
+        ctx.textAlign = 'center';
+        ctx.fillText(b.label, (x1 + x2) / 2, pTop + 14);
+      });
 
-      // Curve 1: SEFD [Jy] (Electric Cyan)
-      ctx.strokeStyle = '#38bdf8';
-      ctx.lineWidth = 2.2;
+      // Active frequency marker
+      if (activeFreqGhz && activeFreqGhz >= freqs[0] && activeFreqGhz <= freqs[freqs.length - 1]) {
+        const ax = scaleX(activeFreqGhz);
+        ctx.strokeStyle = THEME.ink;
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(ax, pTop);
+        ctx.lineTo(ax, pBottom);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const nearRight = ax > pLeft + pW * 0.72;
+        const align = nearRight ? 'right' : 'left';
+        const lx = nearRight ? ax - 7 : ax + 7;
+        const fStr = activeFreqGhz < 10 ? commaNum(activeFreqGhz.toFixed(2)) : commaNum(activeFreqGhz.toFixed(1));
+        this._drawLabelWithBackdrop(ctx, `ν = ${fStr} GHz`, lx, pBottom - 10, align, THEME.ink);
+      }
+
+      // Curve 1: SEFD [Jy]
+      ctx.strokeStyle = THEME.burgundy;
+      ctx.lineWidth = 2.1;
       ctx.beginPath();
       for (let i = 0; i < freqs.length; i++) {
         const px = scaleX(freqs[i]);
@@ -329,10 +535,10 @@
       }
       ctx.stroke();
 
-      // Curve 2: Aperture Efficiency % (Emerald)
-      ctx.strokeStyle = '#10b981';
-      ctx.lineWidth = 2.0;
-      ctx.setLineDash([4, 3]);
+      // Curve 2: Efficiency %
+      ctx.strokeStyle = THEME.prussian;
+      ctx.lineWidth = 1.9;
+      ctx.setLineDash([6, 4]);
       ctx.beginPath();
       for (let i = 0; i < freqs.length; i++) {
         const px = scaleX(freqs[i]);
@@ -343,52 +549,129 @@
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Legend
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-      ctx.strokeStyle = '#334155';
+      ctx.restore();
+
+      // Outer frame
+      ctx.strokeStyle = THEME.axis;
       ctx.lineWidth = 1;
+      ctx.strokeRect(pLeft + 0.5, pTop + 0.5, pW, pH);
+
+      // Legend box (top-left)
+      const legX = pLeft + 10;
+      const legY = pTop + 10;
+      const legW = 205;
+      const legH = 44;
+      ctx.fillStyle = 'rgba(252, 251, 247, 0.94)';
+      ctx.strokeStyle = THEME.barBorder;
+      ctx.fillRect(legX, legY, legW, legH);
+      ctx.strokeRect(legX + 0.5, legY + 0.5, legW, legH);
+
+      ctx.strokeStyle = THEME.burgundy;
+      ctx.lineWidth = 2.2;
       ctx.beginPath();
-      ctx.roundRect(pRight - 170, pTop + 10, 160, 52, 4);
-      ctx.fill();
+      ctx.moveTo(legX + 8, legY + 14);
+      ctx.lineTo(legX + 26, legY + 14);
       ctx.stroke();
-
-      ctx.fillStyle = '#38bdf8';
-      ctx.fillRect(pRight - 160, pTop + 22, 14, 3);
-      ctx.fillStyle = '#cbd5e1';
-      ctx.font = '10px sans-serif';
+      ctx.fillStyle = THEME.ink;
+      ctx.font = `11px ${THEME.fontMono}`;
       ctx.textAlign = 'left';
-      ctx.fillText('SEFD [Jy] (Eje Izq.)', pRight - 140, pTop + 26);
+      ctx.fillText('SEFD [Jy] (eje izq.)', legX + 32, legY + 18);
 
-      ctx.strokeStyle = '#10b981';
-      ctx.setLineDash([3, 2]);
+      ctx.strokeStyle = THEME.prussian;
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 3]);
       ctx.beginPath();
-      ctx.moveTo(pRight - 160, pTop + 40); ctx.lineTo(pRight - 146, pTop + 40);
+      ctx.moveTo(legX + 8, legY + 32);
+      ctx.lineTo(legX + 26, legY + 32);
       ctx.stroke();
       ctx.setLineDash([]);
-      ctx.fillText('Eficiencia Ruze [%] (Der.)', pRight - 140, pTop + 44);
+      ctx.fillText('η_ap · η_ruze [%] (der.)', legX + 32, legY + 36);
 
-      // X Label
-      ctx.fillStyle = '#cbd5e1';
-      ctx.font = '12px "Inter", sans-serif';
+      // Axis labels
+      ctx.fillStyle = THEME.ink;
+      ctx.font = `12px ${THEME.fontSerif}`;
       ctx.textAlign = 'center';
-      ctx.fillText('Frecuencia de Observación [GHz] (Escala Logarítmica)', pLeft + pW / 2, pBottom + 38);
+      ctx.fillText('Frecuencia de observación ν [GHz] (escala logarítmica)', pLeft + pW / 2, pBottom + 40);
+
+      ctx.save();
+      ctx.translate(18, pTop + pH / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillStyle = THEME.burgundy;
+      ctx.fillText('SEFD [Jy]', 0, 0);
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(width - 14, pTop + pH / 2);
+      ctx.rotate(Math.PI / 2);
+      ctx.fillStyle = THEME.prussian;
+      ctx.fillText('Eficiencia total [%]', 0, 0);
+      ctx.restore();
+
+      // Hover readout
+      if (this.spectraCursor &&
+          this.spectraCursor.x >= pLeft && this.spectraCursor.x <= pRight &&
+          this.spectraCursor.y >= pTop && this.spectraCursor.y <= pBottom) {
+        const fracX = (this.spectraCursor.x - pLeft) / pW;
+        const idx = Math.max(0, Math.min(freqs.length - 1, Math.round(fracX * (freqs.length - 1))));
+        const fVal = freqs[idx];
+        const sVal = sefds[idx];
+        const eVal = efficiencies[idx];
+        const px = scaleX(fVal);
+
+        ctx.strokeStyle = 'rgba(28, 27, 24, 0.35)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([2, 2]);
+        ctx.beginPath();
+        ctx.moveTo(px, pTop);
+        ctx.lineTo(px, pBottom);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        const l1 = `ν    = ${commaNum(fVal < 10 ? fVal.toFixed(2) : fVal.toFixed(1))} GHz`;
+        const l2 = `SEFD = ${sVal > 1e6 ? commaNum(sVal.toExponential(2)) : commaNum(sVal.toFixed(1))} Jy`;
+        const l3 = `ηtot = ${commaNum(eVal.toFixed(1))} %`;
+
+        ctx.font = `11px ${THEME.fontMono}`;
+        const boxW = Math.max(ctx.measureText(l1).width, ctx.measureText(l2).width, ctx.measureText(l3).width) + 18;
+        const boxH = 54;
+        let boxX = px + 12;
+        const boxY = pTop + 14;
+        if (boxX + boxW > pRight - 4) boxX = px - boxW - 12;
+
+        ctx.fillStyle = THEME.tooltipBg;
+        ctx.strokeStyle = THEME.axis;
+        ctx.lineWidth = 1;
+        ctx.fillRect(boxX, boxY, boxW, boxH);
+        ctx.strokeRect(boxX + 0.5, boxY + 0.5, boxW, boxH);
+
+        ctx.fillStyle = THEME.ink;
+        ctx.textAlign = 'left';
+        ctx.fillText(l1, boxX + 8, boxY + 15);
+        ctx.fillStyle = THEME.burgundy;
+        ctx.fillText(l2, boxX + 8, boxY + 31);
+        ctx.fillStyle = THEME.prussian;
+        ctx.fillText(l3, boxX + 8, boxY + 47);
+      }
     }
 
     /**
-     * Renders comparative bar chart of telescopes in catalog.
+     * Fig 3: Horizontal bar chart of total effective collecting area A_eff across reference observatories.
+     * Right column shows aligned numeric values cleanly outside the plot border.
      */
-    renderTelescopeComparison(catalogList, activeId) {
+    renderTelescopeComparison(items, activeId, scaleMode = 'log') {
       if (!this.compareCanvas || !this.compareCtx) return;
       const { width, height } = this._setupHiDPI(this.compareCanvas, this.compareCtx);
       const ctx = this.compareCtx;
 
-      ctx.fillStyle = '#080d1a';
+      ctx.fillStyle = THEME.bg;
       ctx.fillRect(0, 0, width, height);
 
-      const padLeft = 140;
-      const padRight = 40;
-      const padTop = 30;
-      const padBottom = 30;
+      if (!items || items.length === 0) return;
+
+      const padLeft = 175;
+      const padRight = 104;
+      const padTop = 16;
+      const padBottom = 42;
 
       const pLeft = padLeft;
       const pRight = width - padRight;
@@ -397,47 +680,101 @@
       const pW = pRight - pLeft;
       const pH = pBottom - pTop;
 
-      const n = catalogList.length;
-      if (n === 0) return;
+      ctx.fillStyle = THEME.plotBg;
+      ctx.fillRect(pLeft, pTop, pW, pH);
 
-      const barH = Math.min(32, (pH / n) - 8);
+      const n = items.length;
+      const rowH = pH / n;
+      const barH = Math.min(22, rowH - 10);
 
-      // Metric to compare: Effective Collecting Area A_eff in m^2
-      const areas = catalogList.map(t => {
-        const areaGeom = Math.PI * Math.pow(t.diameterM / 2.0, 2) * (t.nAntennas || 1);
-        return areaGeom * (t.apertureEff || 0.65);
-      });
+      const areas = items.map(it => it.totalAreaEff);
       const maxArea = Math.max(...areas);
+      const minLog = 0; // 1 m^2
+      const maxLog = Math.ceil(Math.log10(Math.max(10, maxArea)));
 
-      ctx.font = '11px "Inter", sans-serif';
+      const mapW = (val) => {
+        if (scaleMode === 'linear') {
+          return Math.max(2, (val / maxArea) * pW);
+        }
+        const logVal = Math.max(minLog, Math.log10(Math.max(1, val)));
+        return Math.max(2, ((logVal - minLog) / (maxLog - minLog)) * pW);
+      };
 
+      // Vertical grid
+      ctx.strokeStyle = THEME.grid;
+      ctx.lineWidth = 1;
+      ctx.font = `11px ${THEME.fontMono}`;
+      ctx.fillStyle = THEME.muted;
+
+      if (scaleMode === 'log') {
+        for (let exp = minLog; exp <= maxLog; exp++) {
+          const val = Math.pow(10, exp);
+          const px = Math.round(pLeft + ((exp - minLog) / (maxLog - minLog)) * pW) + 0.5;
+          ctx.beginPath();
+          ctx.moveTo(px, pTop);
+          ctx.lineTo(px, pBottom);
+          ctx.stroke();
+
+          ctx.textAlign = exp === minLog ? 'left' : exp === maxLog ? 'right' : 'center';
+          ctx.fillText(`${val.toLocaleString('es-AR')} m²`, px, pBottom + 16);
+        }
+      } else {
+        const steps = 4;
+        for (let s = 0; s <= steps; s++) {
+          const val = (maxArea * s) / steps;
+          const px = Math.round(pLeft + (s / steps) * pW) + 0.5;
+          ctx.beginPath();
+          ctx.moveTo(px, pTop);
+          ctx.lineTo(px, pBottom);
+          ctx.stroke();
+
+          ctx.textAlign = s === 0 ? 'left' : s === steps ? 'right' : 'center';
+          ctx.fillText(`${Math.round(val).toLocaleString('es-AR')} m²`, px, pBottom + 16);
+        }
+      }
+
+      // Bars + aligned right-hand values outside plot frame
       for (let i = 0; i < n; i++) {
-        const item = catalogList[i];
-        const aEff = areas[i];
-        const y = pTop + i * (pH / n) + 4;
-        const bWidth = (aEff / maxArea) * pW;
+        const item = items[i];
+        const aEff = item.totalAreaEff;
+        const y = pTop + i * rowH + (rowH - barH) / 2;
+        const bW = mapW(aEff);
         const isActive = item.id === activeId;
 
-        // Label
-        ctx.fillStyle = isActive ? '#38bdf8' : '#cbd5e1';
+        // Observatory label
+        ctx.fillStyle = isActive ? THEME.burgundy : THEME.ink;
+        ctx.font = `${isActive ? 'bold ' : ''}12px ${THEME.fontSerif}`;
         ctx.textAlign = 'right';
-        ctx.fillText(item.name.split('-')[0].trim(), pLeft - 12, y + barH / 2 + 4);
+        ctx.fillText(item.shortName || item.name, pLeft - 10, y + barH / 2 + 4);
 
         // Bar
-        ctx.fillStyle = isActive ? 'rgba(56, 189, 248, 0.85)' : 'rgba(30, 46, 79, 0.7)';
-        ctx.strokeStyle = isActive ? '#38bdf8' : '#334155';
+        ctx.fillStyle = isActive ? THEME.burgundy : THEME.barMuted;
+        ctx.strokeStyle = isActive ? '#521515' : THEME.barBorder;
         ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.roundRect(pLeft, y, bWidth, barH, 4);
-        ctx.fill();
-        ctx.stroke();
+        ctx.fillRect(pLeft, y, bW, barH);
+        ctx.strokeRect(pLeft + 0.5, y + 0.5, bW, barH);
 
-        // Area value
-        ctx.fillStyle = '#f8fafc';
-        ctx.font = '10px monospace';
-        ctx.textAlign = 'left';
-        ctx.fillText(`${Math.round(aEff).toLocaleString()} m²`, pLeft + bWidth + 8, y + barH / 2 + 4);
+        // Right-aligned column outside frame (never collides with border)
+        ctx.fillStyle = isActive ? THEME.burgundy : THEME.ink;
+        ctx.font = `${isActive ? 'bold ' : ''}11px ${THEME.fontMono}`;
+        ctx.textAlign = 'right';
+        const valText = aEff < 100
+          ? `${commaNum(aEff.toFixed(1))} m²`
+          : `${Math.round(aEff).toLocaleString('es-AR')} m²`;
+        ctx.fillText(valText, width - 10, y + barH / 2 + 4);
       }
+
+      // Frame
+      ctx.strokeStyle = THEME.axis;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(pLeft + 0.5, pTop + 0.5, pW, pH);
+
+      // Axis caption
+      ctx.fillStyle = THEME.ink;
+      ctx.font = `12px ${THEME.fontSerif}`;
+      ctx.textAlign = 'center';
+      const modeText = scaleMode === 'log' ? 'escala logarítmica' : 'escala lineal';
+      ctx.fillText(`Área colectora efectiva total A_eff a frecuencia nominal (${modeText})`, pLeft + pW / 2, pBottom + 35);
     }
   }
 

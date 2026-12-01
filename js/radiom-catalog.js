@@ -1,5 +1,7 @@
 /**
- * Radio Telescope Benchmark - World-Class Radio Observatories & Instrument Presets
+ * Radio Telescope Benchmark - Nominal Reference Observatory Configurations
+ * Values represent nominal reference setups for analytical sensitivity modeling,
+ * not direct field measurements.
  */
 
 (function (window) {
@@ -8,49 +10,52 @@
   const CATALOG = [
     {
       id: 'vla-27',
-      name: 'VLA (Very Large Array) - L Band',
-      location: 'Plains of San Agustin, New Mexico, USA (alt. 2124m)',
+      name: 'VLA (Very Large Array) — Banda L',
+      shortName: 'VLA (27×25 m)',
+      location: 'Plains of San Agustin, New Mexico, EE. UU. (2124 m)',
       type: 'interferometer',
       nAntennas: 27,
       diameterM: 25.0,
       apertureEff: 0.62,
       surfaceRmsMm: 0.45,
-      frequencyHz: 1.42e9,       // 1.42 GHz (L-band)
-      bandwidthHz: 1e9,          // 1 GHz wideband
+      frequencyHz: 1.42e9,
+      bandwidthHz: 1e9,
       tRecK: 22.0,
       tSpillK: 4.0,
       elevationDeg: 45.0,
       pwvMm: 4.0,
       nPol: 2,
-      description: 'El interferómetro de referencia en radioastronomía centimétrica. 27 antenas de 25 metros en configuración en "Y" con 351 líneas de base independientes. Excelente sensibilidad a fuentes puntuales y mapeo de alta resolución angular.'
+      description: 'Interferómetro de 27 reflectores parabólicos de 25 m en configuración en Y (351 líneas de base). Referencia nominal en banda L (1,42 GHz).'
     },
 
     {
       id: 'alma-band6',
-      name: 'ALMA (Atacama Large Millimeter Array) - Band 6',
-      location: 'Llano de Chajnantor, Atacama, Chile (alt. 5058m)',
+      name: 'ALMA — Banda 6 (12 m Array)',
+      shortName: 'ALMA (50×12 m)',
+      location: 'Llano de Chajnantor, Atacama, Chile (5058 m)',
       type: 'interferometer',
       nAntennas: 50,
       diameterM: 12.0,
       apertureEff: 0.75,
-      surfaceRmsMm: 0.020,       // 20 microns!
-      frequencyHz: 230.0e9,      // 230 GHz (1.3 mm)
-      bandwidthHz: 7.5e9,        // 7.5 GHz bandwidth
+      surfaceRmsMm: 0.020,
+      frequencyHz: 230.0e9,
+      bandwidthHz: 7.5e9,
       tRecK: 45.0,
       tSpillK: 3.0,
       elevationDeg: 60.0,
-      pwvMm: 0.75,               // Ultra-dry altiplano
+      pwvMm: 0.75,
       nPol: 2,
-      description: 'El observatorio milimétrico y submilimétrico más potente de la Tierra. Superficie reflectora de precisión nanométrica situada a más de 5000 metros de altura para minimizar la atenuación del vapor de agua atmosférico.'
+      description: 'Arreglo milimétrico de 50 antenas de 12 m con precisión superficial de 20 μm RMS, emplazado a 5058 m de altitud con bajo vapor de agua precipitable.'
     },
 
     {
       id: 'fast-300',
-      name: 'FAST (500m Aperture Spherical Radio Telescope)',
-      location: 'Pingtang, Guizhou, China (alt. 1100m)',
+      name: 'FAST — Apertura Activa 300 m',
+      shortName: 'FAST (300 m)',
+      location: 'Pingtang, Guizhou, China (1100 m)',
       type: 'singledish',
       nAntennas: 1,
-      diameterM: 300.0,          // Illuminated effective aperture is 300m of the 500m bowl
+      diameterM: 300.0,
       apertureEff: 0.65,
       surfaceRmsMm: 1.8,
       frequencyHz: 1.42e9,
@@ -60,32 +65,34 @@
       elevationDeg: 75.0,
       pwvMm: 6.0,
       nPol: 2,
-      description: 'El radiotelescopio de apertura única más grande del mundo. Su inmenso plato activo enfoca un reflector parabólico deformable de 300 metros con una temperatura de sistema sumamente baja, ideal para púlsares y FRBs.'
+      description: 'Reflector esférico de 500 m con apertura parabólica iluminada activa de 300 m. Alta ganancia por antena y baja temperatura de receptor en banda L.'
     },
 
     {
       id: 'gbt-100',
-      name: 'Green Bank Telescope (GBT 100m Off-Axis)',
-      location: 'Green Bank, West Virginia, USA (alt. 808m)',
+      name: 'Green Bank Telescope (GBT 100 m)',
+      shortName: 'GBT (100 m)',
+      location: 'Green Bank, West Virginia, EE. UU. (808 m)',
       type: 'singledish',
       nAntennas: 1,
       diameterM: 100.0,
-      apertureEff: 0.72,         // High efficiency due to clear aperture
+      apertureEff: 0.72,
       surfaceRmsMm: 0.22,
       frequencyHz: 1.42e9,
       bandwidthHz: 800e6,
       tRecK: 15.0,
-      tSpillK: 1.8,              // Ultra-low spillover
+      tSpillK: 1.8,
       elevationDeg: 50.0,
       pwvMm: 5.0,
       nPol: 2,
-      description: 'El plato orientable más grande del mundo con óptica fuera de eje (unblocked aperture). Al carecer de patas de soporte y subreflector en el haz óptico, elimina la difracción por obstrucción y el spillover de suelo.'
+      description: 'Reflector orientable de 100 m con óptica fuera de eje (apertura sin obstrucción de soportes), lo que reduce la difracción y el spillover de suelo.'
     },
 
     {
       id: 'effelsberg-100',
-      name: 'Effelsberg 100m Radio Telescope',
-      location: 'Bad Münstereifel-Effelsberg, Alemania (alt. 319m)',
+      name: 'Effelsberg 100 m (MPIfR)',
+      shortName: 'Effelsberg (100 m)',
+      location: 'Bad Münstereifel-Effelsberg, Alemania (319 m)',
       type: 'singledish',
       nAntennas: 1,
       diameterM: 100.0,
@@ -98,13 +105,14 @@
       elevationDeg: 45.0,
       pwvMm: 8.0,
       nPol: 2,
-      description: 'Icónico radiotelescopio de 100 metros del Instituto Max Planck de Radioastronomía (MPIfR). Pionero del diseño de soporte con deformación homóloga para preservar la forma parabólica en cualquier ángulo de elevación.'
+      description: 'Radiotelescopio parabólico orientable de 100 m con estructura de deformación homóloga para mantener la geometría del foco en función de la elevación.'
     },
 
     {
       id: 'parkes-64',
-      name: 'Parkes Observatory 64m ("The Dish")',
-      location: 'Parkes, New South Wales, Australia (alt. 392m)',
+      name: 'Parkes 64 m (Murriyang)',
+      shortName: 'Parkes (64 m)',
+      location: 'Parkes, New South Wales, Australia (392 m)',
       type: 'singledish',
       nAntennas: 1,
       diameterM: 64.0,
@@ -117,16 +125,17 @@
       elevationDeg: 55.0,
       pwvMm: 6.0,
       nPol: 2,
-      description: 'Telescopio insignia de CSIRO en el hemisferio sur. Descubridor de más de la mitad de todos los púlsares conocidos y del primer Fast Radio Burst (FRB) gracias a su histórico receptor multihaz de 21 cm.'
+      description: 'Antena parabólica de 64 m operada por CSIRO en el hemisferio sur, empleada en observaciones de púlsares, transitorios y línea H I de 21 cm.'
     },
 
     {
       id: 'ska1-mid',
-      name: 'SKA1-Mid Array (197 Antennas Preview)',
-      location: 'Karoo Desert, Sudáfrica (alt. 1050m)',
+      name: 'SKA1-Mid (197 antenas, referencia nominal)',
+      shortName: 'SKA1-Mid (197×14,5 m)',
+      location: 'Karoo, Sudáfrica (1050 m)',
       type: 'interferometer',
-      nAntennas: 197,            // 133 SKA-15m + 64 MeerKAT-13.5m
-      diameterM: 14.5,           // Weighted average dish diameter
+      nAntennas: 197,
+      diameterM: 14.5,
       apertureEff: 0.70,
       surfaceRmsMm: 0.35,
       frequencyHz: 1.42e9,
@@ -136,26 +145,27 @@
       elevationDeg: 50.0,
       pwvMm: 3.0,
       nPol: 2,
-      description: 'La próxima generación de interferometría centimétrica global. Con casi 200 reflectores en la meseta del Karoo y más de 19.000 líneas de base simultáneas, alcanzará sensibilidades sub-microJansky en minutos.'
+      description: 'Configuración nominal combinada de 197 reflectores (133 antenas SKA de 15 m y 64 antenas MeerKAT de 13,5 m; diámetro medio ponderado 14,5 m).'
     },
 
     {
       id: 'amateur-3m',
-      name: 'Bocina / Parabólica Universitaria (2.4m SDR)',
-      location: 'Laboratorio de Telecomunicaciones / Observatorio Docente',
+      name: 'Parabólica universitaria 2,4 m + SDR',
+      shortName: 'Docente (2,4 m SDR)',
+      location: 'Estación de laboratorio / observatorio docente',
       type: 'singledish',
       nAntennas: 1,
       diameterM: 2.4,
       apertureEff: 0.55,
       surfaceRmsMm: 3.0,
       frequencyHz: 1.42e9,
-      bandwidthHz: 2.4e6,        // SDR RTL-SDR / HackRF typical bandwidth
-      tRecK: 85.0,               // Low-cost LNA
-      tSpillK: 25.0,             // Simple feedhorn spillover
+      bandwidthHz: 2.4e6,
+      tRecK: 85.0,
+      tSpillK: 25.0,
       elevationDeg: 45.0,
       pwvMm: 10.0,
       nPol: 2,
-      description: 'Plataforma experimental de bajo costo basada en receptores de radio definida por software (SDR) y amplificadores LNA comerciales. Diseñada para docencia universitaria y proyectos de detección de la línea de 21 cm.'
+      description: 'Configuración típica de banco docente con plato de 2,4 m, LNA comercial y receptor SDR de 2,4 MHz de ancho de banda para espectroscopía H I a 1,42 GHz.'
     }
   ];
 
