@@ -1,90 +1,65 @@
-# Radio Telescope Benchmark (v2.0.0)
+# radio-telescope-benchmark
 
-[![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Live%20Demo-brightgreen?logo=github)](https://lorenhey.github.io/radio-telescope-benchmark/)
-[![Version](https://img.shields.io/badge/version-2.0.0-blue.svg)](https://github.com/lorenhey/radio-telescope-benchmark/releases/tag/v2.0.0)
-[![Python Tests](https://img.shields.io/badge/tests-14%2F14%20passed-success)](https://github.com/lorenhey/radio-telescope-benchmark)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+Herramienta de metrología instrumental y cálculo radiométrico para radiotelescopios parabólicos de plato único y arreglos interferométricos.
 
-> **Suite interactiva de cálculo y metrología para radiotelescopios: Ecuación del Radiómetro Ideal, Presupuesto de Temperatura de Sistema ($T_{\text{sys}}$), Densidad de Flujo Equivalente ($\text{SEFD}$), Ley de Ruze y benchmarking de grandes observatorios.**
-
-🌐 **Aplicación Web Interactiva**: [https://lorenhey.github.io/radio-telescope-benchmark/](https://lorenhey.github.io/radio-telescope-benchmark/)
+- **Hoja de cálculo web (GitHub Pages)**: [https://lorenhey.github.io/radio-telescope-benchmark/](https://lorenhey.github.io/radio-telescope-benchmark/)
+- **Licencia**: Dominio público — [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/) ([`LICENSE`](LICENSE))
 
 ---
 
-## 📡 Visión General
+## Alcance
 
-`radio-telescope-benchmark` es un entorno metrológico completo diseñado para ingenieros de radiofrecuencia, radioastrónomos y docentes. Permite caracterizar y simular el rendimiento instrumental de radiotelescopios parabólicos de plato único y de arreglos interferométricos multielemento (VLA, ALMA, FAST, GBT, Effelsberg, Parkes, SKA).
+El proyecto separa explícitamente los **valores esperados de modelo** (a partir de especificaciones nominales) de los **valores medidos** sobre un instrumento real:
 
-Ejecutable tanto como librería Python con CLI avanzada como aplicación web interactiva de cliente puro (Zero-Backend) desplegada en GitHub Pages.
+1. **Hoja de cálculo web estática** (`index.html`, sin backend ni dependencias externas):
+   - Presupuesto de temperatura de sistema $T_{\text{sys}} = T_{\text{rec}} + T_{\text{spill}} + T_{\text{atm}} + T_{\text{cmb}} e^{-\tau} + T_{\text{gal}}$ con participación porcentual, opacidad cenital $\tau_0$, masa de aire y transmisión atmosférica.
+   - Cálculo de ganancia de antena $G$, $\text{SEFD}$, eficiencia superficial de Ruze $\eta_{\text{ruze}}$, ancho de haz de difracción ideal ($1{,}22\,\lambda/D$), sensibilidad puntual $\Delta S_{\text{rms}}$ y tiempo de integración requerido $\tau_{\text{req}}$ para un flujo y SNR objetivo.
+   - Curvas interactivas en Canvas 2D:
+     - Sensibilidad $\Delta S$ frente al tiempo de integración $\tau$ (escala log-log, pendiente $1/\sqrt{\tau}$).
+     - $\text{SEFD}$ y eficiencia total $\eta_{\text{ap}}\cdot\eta_{\text{ruze}}$ frente a la frecuencia ($0{,}1\text{–}300\ \text{GHz}$) con resonancias troposféricas de $\text{H}_2\text{O}$ ($22{,}2\ \text{GHz}$) y $\text{O}_2$ ($60\ \text{GHz}$).
+     - Tabla y gráfico comparativo de 8 configuraciones nominales de referencia (VLA, ALMA, FAST, GBT, Effelsberg, Parkes, SKA1-Mid y parabólica universitaria de $2{,}4\ \text{m}$ con SDR), con selección directa y cambio entre escala logarítmica y lineal.
+   - Exportación de resultados a CSV y JSON.
 
----
-
-## ⚡ Fundamentos Físicos y Ecuaciones
-
-### 1. Ecuación del Radiómetro Ideal
-La incertidumbre RMS en la temperatura de antena producida por fluctuaciones estadísticas térmicas de Nyquist:
-$$\Delta T_{\text{rms}} = \frac{T_{\text{sys}}}{\sqrt{\Delta \nu \cdot \tau \cdot N_p}}$$
-donde $T_{\text{sys}}$ es la temperatura de sistema en Kelvin, $\Delta \nu$ es el ancho de banda del receptor en Hz, $\tau$ es el tiempo de integración en segundos y $N_p$ es el número de polarizaciones ortogonales ($N_p = 1$ ó $2$).
-
-### 2. Ganancia de Antena y SEFD
-La ganancia $G$ convierte la densidad de flujo electromagnético incidente ($\text{Jy}$) en temperatura de antena ($\text{K}$):
-$$G = \frac{A_{\text{eff}}}{2 k_B} = \frac{\eta_{\text{ap}} \cdot \eta_{\text{ruze}} \cdot A_{\text{geom}}}{2 k_B} \quad \left[\frac{\text{K}}{\text{Jy}}\right]$$
-La densidad de flujo equivalente del sistema ($\text{SEFD}$) unifica las pérdidas, temperatura de ruido y área colectora:
-$$\text{SEFD} = \frac{T_{\text{sys}}}{G} = \frac{2 k_B T_{\text{sys}}}{A_{\text{eff}}} \quad [\text{Jy}]$$
-
-### 3. Sensibilidad a Fuentes Puntuales
-- **Plato único ($N_{\text{ant}} = 1$)**:
-  $$\Delta S_{\text{rms}} = \frac{\text{SEFD}}{\sqrt{\Delta \nu \cdot \tau \cdot N_p}}$$
-- **Arreglo Interferométrico ($N_{\text{ant}} \ge 2$)**:
-  $$\Delta S_{\text{rms}} = \frac{\text{SEFD}}{\sqrt{N_{\text{ant}} (N_{\text{ant}} - 1) \cdot \Delta \nu \cdot \tau \cdot N_p}}$$
-
-### 4. Ley de Ruze (Eficiencia vs Frecuencia)
-La degradación de apertura por imperfecciones de superficie RMS ($\epsilon$):
-$$\eta_{\text{ruze}} = \exp\left(-\left(\frac{4\pi \epsilon}{\lambda}\right)^2\right)$$
+2. **Paquete Python y CLI (`rtb`)**:
+   - Propagación de incertidumbre por Monte Carlo para factor $Y$ y temperatura de receptor $T_{\text{rx}}$.
+   - Cascada de ruido de Friis (considerando pérdidas pasivas antes del LNA).
+   - Ancho de banda equivalente de ruido (ENBW) a partir de espectro y ventanas.
+   - Varianza de Allan y régimen de integración térmica.
+   - Linealidad ($P_{1\text{dB}}$) y utilización/clipping de ADC.
+   - Ajuste gaussiano 1D de haz sobre drift-scans y perfiles de idoneidad científica.
 
 ---
 
-## 🚀 Características de la Suite v2.0.0
+## Ecuaciones principales
 
-- **Presupuesto Térmico Completo**: Desglose analítico de $T_{\text{rec}}$, $T_{\text{spill}}$, absorción atmosférica $T_{\text{atm}}$ ($\text{H}_2\text{O}$ a 22.2 GHz y $\text{O}_2$ a 60 GHz según ángulo de elevación y vapor de agua PWV), fondo cósmico $T_{\text{cmb}}$ y emisión de sincrotrón galáctico $T_{\text{gal}}$.
-- **Calculadora de Tiempo de Integración**: Determina analíticamente el tiempo requerido $\tau_{\text{req}}$ para alcanzar una relación señal a ruido (SNR) dada para una fuente de flujo arbitrario.
-- **Gráficos Interactivos Canvas 2D**:
-  - Sensibilidad vs Tiempo de Integración ($\log_{10} \tau$ vs $\log_{10} \Delta S$ con pendiente $1/\sqrt{\tau}$).
-  - SEFD y Eficiencia de Ruze vs Frecuencia (de 100 MHz a 100 GHz).
-  - Comparativa de grandes observatorios mundiales.
-- **Simulador Sonoro Web Audio**:
-  - Síntesis auditiva en tiempo real del decremento de ruido $1/\sqrt{\tau}$ revelando señales cósmicas ocultas en el siseo térmico.
-- **Consola CLI Integrada (`radiom:~$)**:
-  - Shell interactiva para operar la calculadora y exportar datos.
-- **Catálogo de 8 Observatorios Mundiales**:
-  1. *VLA (Very Large Array)*: 27 platos de 25m, L-band (1.4 GHz)
-  2. *ALMA (Atacama Large Millimeter Array)*: 50 platos de 12m, Band 6 (230 GHz)
-  3. *FAST (500m Aperture Spherical Telescope)*: Apertura activa de 300m
-  4. *GBT (Green Bank Telescope)*: Reflector fuera de eje de 100m
-  5. *Effelsberg 100m*: MPIfR, Alemania
-  6. *Parkes 64m ("The Dish")*: CSIRO, Australia
-  7. *SKA1-Mid*: 197 antenas en Sudáfrica
-  8. *Bocina / Parabólica Universitaria*: Plato de 2.4m con receptor SDR
+### Ecuación del radiómetro ideal
+$$\Delta T_{\text{rms}} = \frac{T_{\text{sys}}}{\sqrt{\Delta\nu \cdot \tau \cdot N_p}}$$
+
+### Ganancia de antena, Ley de Ruze y SEFD
+$$\eta_{\text{ruze}} = \exp\!\left(-\left(\frac{4\pi\epsilon}{\lambda}\right)^2\right), \qquad A_{\text{eff},1} = \eta_{\text{ap}}\,\eta_{\text{ruze}}\,\pi\left(\frac{D}{2}\right)^2$$
+
+$$G = \frac{A_{\text{eff},1}}{2 k_B} \quad \left[\frac{\text{K}}{\text{Jy}}\right], \qquad \text{SEFD} = \frac{T_{\text{sys}}}{G} \quad [\text{Jy}]$$
+
+### Sensibilidad a fuentes puntuales ($\eta_s = 1$, ponderación natural)
+- Plato único ($N_{\text{ant}} = 1$): $\Delta S_{\text{rms}} = \dfrac{\text{SEFD}}{\sqrt{\Delta\nu \cdot \tau \cdot N_p}}$
+- Arreglo interferométrico ($N_{\text{ant}} \ge 2$): $\Delta S_{\text{rms}} = \dfrac{\text{SEFD}}{\sqrt{N_{\text{ant}}(N_{\text{ant}} - 1)\,\Delta\nu \cdot \tau \cdot N_p}}$
 
 ---
 
-## 🛠️ Instalación y Tests en Python
+## Instalación y pruebas (Python)
 
 ```bash
 git clone https://github.com/lorenhey/radio-telescope-benchmark.git
 cd radio-telescope-benchmark
 pip install .
-```
-
-### Ejecutar Pruebas Unitarias
-
-```bash
+rtb demo
 pytest
 ```
-*14/14 tests pasando (100% éxito).*
 
 ---
 
-## 📄 Licencia
+## Licencia y dominio público
 
-MIT License. Desarrollado por Loren (`@lorenhey`).
+Todo el contenido original de este repositorio (código Python, pruebas, documentación y aplicación web estática sin recursos de terceros embebidos) está dedicado al dominio público bajo **CC0 1.0 Universal** (`CC0-1.0`). Consultá el texto legal completo en [`LICENSE`](LICENSE) o en [https://creativecommons.org/publicdomain/zero/1.0/](https://creativecommons.org/publicdomain/zero/1.0/).
+
+Las dependencias externas de Python declaradas en `pyproject.toml` (`numpy`, `scipy`, `matplotlib`, `pydantic`, `typer`, `rich`, `astropy`, `pandas`, `scikit-rf`, `streamlit`, `jinja2`, `pytest`) se instalan por separado y conservan sus respectivas licencias originales.
